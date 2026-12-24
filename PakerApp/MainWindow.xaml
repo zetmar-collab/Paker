@@ -1,0 +1,113 @@
+<Window x:Class="MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Paker" Width="1060" Height="760" MinWidth="940" MinHeight="665" WindowStartupLocation="CenterScreen" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14" AllowDrop="True" Drop="Dropped">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="16,9"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="box" Background="{TemplateBinding Background}" CornerRadius="7" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#23BBA8"/><Setter TargetName="box" Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value=".48"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style x:Key="primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#00796F"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#00796F"/></Style>
+<Style TargetType="ComboBox"><Setter Property="Padding" Value="10,7"/><Setter Property="Margin" Value="0,6,16,0"/></Style>
+<Style TargetType="ListBox"><Setter Property="BorderThickness" Value="0"/><Setter Property="SelectionMode" Value="Extended"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/><Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="10,7"/></Style></Setter.Value></Setter></Style>
+<Style x:Key="title" TargetType="TextBlock"><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,16"/></Style>
+
+<SolidColorBrush x:Key="Canvas" Color="#EFF3F8"/><SolidColorBrush x:Key="Card" Color="#FFFFFF"/><SolidColorBrush x:Key="Ink" Color="#18334B"/><SolidColorBrush x:Key="Line" Color="#C6D4E1"/><SolidColorBrush x:Key="Muted" Color="#46617C"/>
+<Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="9,7"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+<Style TargetType="PasswordBox"><Setter Property="Padding" Value="10,7"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+<Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+<Style x:Key="navBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#213E59"/><Setter Property="BorderBrush" Value="#213E59"/></Style>
+<Style TargetType="DataGrid"><Setter Property="IsReadOnly" Value="True"/><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="RowBackground" Value="{DynamicResource Card}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="GridLinesVisibility" Value="None"/><Setter Property="RowHeight" Value="33"/><Setter Property="ColumnHeaderHeight" Value="34"/><Setter Property="CanUserAddRows" Value="False"/></Style>
+<Style TargetType="DataGridColumnHeader"><Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#294761"/><Setter Property="Padding" Value="8,0"/></Style>
+<Style TargetType="DataGridCell"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Background="{TemplateBinding Background}" Padding="8,0"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="section" TargetType="TextBlock"><Setter Property="Margin" Value="0,18,0,9"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="17"/></Style>
+</Window.Resources>
+<DockPanel Background="{DynamicResource Canvas}">
+<Border DockPanel.Dock="Top" Background="#132940" Padding="28,20">
+<DockPanel>
+<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Name="nav">
+<Button Style="{StaticResource navBtn}" Name="make" Click="Page" Content="Nowe archiwum"/>
+<Button Style="{StaticResource navBtn}" Name="manage" Click="Page" Content="Menedżer"/>
+<Button Style="{StaticResource navBtn}" Name="batch" Click="Page" Content="Kolejka"/>
+<Button Style="{StaticResource navBtn}" Name="catalog" Click="Page" Content="Pakery"/><Button Style="{StaticResource navBtn}" Name="options" Click="Page" Content="Ustawienia"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal"><Path Fill="#49E1C1" Data="M0,7 L16,0 32,7 16,15 Z M0,10 L14,17 14,34 0,26 Z M18,17 L32,10 32,26 18,34 Z" VerticalAlignment="Center"/>
+<TextBlock Text="Paker" FontWeight="Bold" FontSize="26" Foreground="White" Margin="12,0"/><TextBlock Text="2.1" Foreground="#69E5CB" VerticalAlignment="Center"/></StackPanel>
+</DockPanel></Border>
+<DockPanel DockPanel.Dock="Bottom" Margin="28,0,28,18">
+<Button x:Name="cancel" DockPanel.Dock="Right" Click="Cancel" Visibility="Collapsed" Content="Anuluj"/>
+<StackPanel><ProgressBar x:Name="progress" Height="5" Foreground="#009684" Visibility="Hidden"/>
+<TextBlock x:Name="status" Foreground="{DynamicResource Muted}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" Text="Gotowy do pracy"/></StackPanel></DockPanel>
+<Border Background="{DynamicResource Card}" CornerRadius="14" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="23" Margin="26,20,26,12" x:Name="panel">
+<Grid>
+<DockPanel x:Name="create">
+<TextBlock DockPanel.Dock="Top" Style="{StaticResource title}" Text="Co chcesz spakować?"/>
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Top">
+<Button Content="＋  Dodaj pliki" Click="Files"/><Button Content="Dodaj folder" Click="Folder"/><Button Content="Usuń z listy" Click="Remove"/><Button Content="Wyczyść" Click="Clear"/>
+</StackPanel>
+<DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+<Button DockPanel.Dock="Right" Content="Utwórz archiwum" Style="{StaticResource primary}" Click="Pack" Margin="0" VerticalAlignment="Bottom" Padding="22,10"/>
+<StackPanel Orientation="Horizontal">
+<StackPanel Width="163"><TextBlock Text="Format"/><ComboBox Name="format" SelectedIndex="0" SelectionChanged="FormatChanged"><ComboBoxItem>ZIP</ComboBoxItem><ComboBoxItem>7z</ComboBoxItem><ComboBoxItem>RAR</ComboBoxItem><ComboBoxItem>EXE (7z SFX)</ComboBoxItem><ComboBoxItem>Kreator EXE</ComboBoxItem><ComboBoxItem>TAR</ComboBoxItem><ComboBoxItem>ARJ</ComboBoxItem><ComboBoxItem>LHA / LZH</ComboBoxItem><ComboBoxItem>UC2</ComboBoxItem><ComboBoxItem>ACE</ComboBoxItem><ComboBoxItem>PKZIP</ComboBoxItem><ComboBoxItem>ZIP-NT</ComboBoxItem><ComboBoxItem>7z (7zG)</ComboBoxItem></ComboBox></StackPanel>
+<StackPanel Width="165"><TextBlock Text="Kompresja"/><ComboBox Name="level" SelectedIndex="2"><ComboBoxItem>Bez kompresji</ComboBoxItem><ComboBoxItem>Szybka</ComboBoxItem><ComboBoxItem>Normalna</ComboBoxItem><ComboBoxItem>Maksymalna</ComboBoxItem></ComboBox></StackPanel>
+<StackPanel Width="165"><TextBlock Text="Rozmiar części"/><ComboBox Name="volume" IsEditable="True" Text="Bez podziału" ToolTip="Wpisz liczbę całkowitą w MiB"><ComboBoxItem>Bez podziału</ComboBoxItem><ComboBoxItem>10 MiB</ComboBoxItem><ComboBoxItem>100 MiB</ComboBoxItem><ComboBoxItem>700 MiB</ComboBoxItem><ComboBoxItem>4096 MiB</ComboBoxItem></ComboBox></StackPanel>
+</StackPanel></DockPanel>
+<StackPanel DockPanel.Dock="Bottom" Name="customPanel" Visibility="Collapsed">
+<TextBlock Text="Kreator WinRAR   •   Tytuł, opis, podfolder i opcjonalna ikona" Margin="0,0,0,6"/>
+<StackPanel Orientation="Horizontal"><TextBox Width="170" Name="sfxTitle" Text="Moje archiwum"/><TextBox Name="sfxText" Width="245" Text="Wybierz miejsce wypakowania."/><TextBox Name="sfxFolder" Width="140" Text="Dokumenty"/><Button Margin="8,0" Click="IconPick" Content="Ikona ICO"/><Button Click="IconClear" Content="Domyślna"/></StackPanel><TextBlock Name="ico" TextTrimming="CharacterEllipsis"/></StackPanel>
+<TextBlock DockPanel.Dock="Bottom" Name="profileHint" Visibility="Collapsed" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Name="encryptPanel">
+<TextBlock Text="Hasło AES-256" VerticalAlignment="Center"/><PasswordBox Name="secret" Width="180" Margin="12,0" MaxLength="100"/><TextBlock Name="cipherHint" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Text="Opcjonalne  •  ZIP ujawnia nazwy plików. Użyj znaków ASCII."/>
+</StackPanel>
+<Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,16,0,16">
+<Grid><ListBox Name="inputs" Background="{DynamicResource Card}" Foreground="{DynamicResource Ink}"/><StackPanel x:Name="hint" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center">
+<TextBlock Text="⇩" HorizontalAlignment="Center" Foreground="#009B86" FontSize="36"/><TextBlock Text="Przeciągnij tutaj pliki lub foldery" Foreground="{DynamicResource Muted}" FontSize="16" Margin="0,6,0,16"/></StackPanel></Grid>
+</Border>
+</DockPanel>
+<DockPanel Name="existing" Visibility="Collapsed">
+<DockPanel DockPanel.Dock="Top"><Button Click="Open" Content="Otwórz archiwum" Style="{StaticResource primary}"/><TextBlock Text="Hasło" VerticalAlignment="Center" Margin="8,0"/><PasswordBox Width="155" Name="access" MaxLength="100" ToolTip="Przy konwersji hasło zabezpieczy także nowy plik."/><Button Click="Reload" Content="Odśwież" Margin="8,0"/><TextBlock Name="path" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" Text="Przeciągnij archiwum do okna"/></DockPanel>
+<DockPanel DockPanel.Dock="Top" Margin="0,15"><Button Click="Up" Content="↑  Wyżej"/><TextBox DockPanel.Dock="Right" Name="search" Width="225" TextChanged="Search" ToolTip="Szukaj w całym archiwum"/><TextBlock DockPanel.Dock="Right" Text="Szukaj" VerticalAlignment="Center" Margin="9,0"/><TextBlock Name="crumb" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
+<StackPanel DockPanel.Dock="Bottom" Margin="0,15,0,0" Orientation="Horizontal" Name="actions" IsEnabled="False">
+<Button Click="Unpack" Content="Wypakuj" Style="{StaticResource primary}"/><Button Click="Test" Content="Testuj"/><Button Name="repairBtn" Click="Repair" Content="Odzyskaj"/><Button Click="ReportView" Content="Raport"/><Button Name="add" Click="Add" Content="Dodaj / zastąp"/><Button Name="delete" Click="Delete" Content="Usuń"/><Button Name="convertBtn" Click="ConvertFile" Content="Konwertuj"/><Button Name="pkExtract" Visibility="Collapsed" Click="Unpack" Content="PKUNZIP"/>
+</StackPanel>
+<TextBox Name="nativeList" Visibility="Collapsed" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas"/><DataGrid Name="entries" MouseDoubleClick="EnterFolder"><DataGrid.Columns>
+<DataGridTextColumn MinWidth="215" Header="Nazwa" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Typ" Binding="{Binding Kind}" Width="105"/><DataGridTextColumn Header="Bajty" Binding="{Binding Size,StringFormat=N0}" Width="125"/><DataGridTextColumn Header="Modyfikacja" Binding="{Binding Modified}" Width="165"/><DataGridTextColumn MinWidth="175" Header="Ścieżka" Binding="{Binding Path}" Width="*"/>
+</DataGrid.Columns></DataGrid>
+</DockPanel>
+<DockPanel Name="queuePage" Visibility="Collapsed">
+<TextBlock DockPanel.Dock="Top" Style="{StaticResource title}" Text="Kolejka operacji"/>
+<WrapPanel DockPanel.Dock="Top" Margin="0,0,0,15"><Button Content="＋  Testuj" Click="Enqueue"/><Button Content="＋  Wypakuj" Click="Enqueue" Tag="x"/><Button Content="＋  Konwertuj" Click="Enqueue" Tag="c"/><Button Click="DropTasks" Content="Usuń zaznaczone"/><Button Click="StartBatch" Content="Uruchom kolejkę" Style="{StaticResource primary}"/></WrapPanel>
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Margin="0,15,0,0"><TextBlock Text="Wspólne hasło (opcjonalne)" VerticalAlignment="Center"/><PasswordBox Width="190" Name="batchKey" MaxLength="100" Margin="12,0"/><TextBlock Text="Hasło zostanie użyte również przy konwersji." VerticalAlignment="Center"/></StackPanel>
+<DataGrid Name="tasks"><DataGrid.Columns><DataGridTextColumn Header="Operacja" Binding="{Binding Label}" Width="120"/><DataGridTextColumn MinWidth="220" Header="Źródło" Binding="{Binding File}" Width="2*"/><DataGridTextColumn MinWidth="220" Header="Cel" Binding="{Binding Target}" Width="2*"/><DataGridTextColumn MinWidth="190" Header="Wynik" Binding="{Binding Result}" Width="2*"/></DataGrid.Columns></DataGrid>
+</DockPanel>
+<DockPanel Name="catalogPage" Visibility="Collapsed">
+<TextBlock DockPanel.Dock="Top" Style="{StaticResource title}" Text="Pakery i źródła programów"/>
+<StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+<Button Name="scanTools" Click="Rescan" Content="Wykryj ponownie" Style="{StaticResource primary}"/>
+<Button Name="scanFolder" Click="ScanFolder" Content="Przeszukaj folder lub dysk"/>
+<Button Click="OpenCommander" Content="WCX w Total Commanderze"/>
+</StackPanel>
+<TextBlock DockPanel.Dock="Top" Margin="0,10,0,12" Name="scanState" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+<TextBlock DockPanel.Dock="Bottom" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Text="Źródło otwiera katalog lub stronę produktu. Szukaj otwiera wyszukiwarkę. Po instalacji kliknij Wykryj ponownie. Wybieraj zaufane wersje Windows x86 lub x64."/>
+<DataGrid Name="toolGrid" RowHeight="43" CanUserSortColumns="False"><DataGrid.Columns>
+<DataGridTextColumn Header="Profil" Width="115" Binding="{Binding Label}"/>
+<DataGridTextColumn Header="Program" Width="140" Binding="{Binding Exe}"/>
+<DataGridTemplateColumn Header="Ścieżka" Width="*" MinWidth="155"><DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding State}" ToolTip="{Binding State}" TextTrimming="CharacterEllipsis"/></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+<DataGridTextColumn Header="Wynik" Width="145" Binding="{Binding Online}"/>
+<DataGridTemplateColumn Header="Narzędzia" Width="222"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+<StackPanel Orientation="Horizontal"><Button Padding="8,4" Click="LocateTool" Content="Wskaż"/><Button Padding="8,4" Click="WebTool" Content="Źródło"/><Button Padding="8,4" Tag="search" Click="WebTool" Content="Szukaj"/></StackPanel>
+</DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+</DataGrid.Columns></DataGrid></DockPanel><ScrollViewer Name="settings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+<StackPanel>
+<DockPanel><CheckBox DockPanel.Dock="Right" Name="dark" Content="Tryb ciemny" Click="Theme" Margin="0,0,18,0"/><TextBlock FontWeight="SemiBold" FontSize="22" Text="Ustawienia"/></DockPanel>
+<TextBlock Style="{StaticResource section}" Text="Narzędzia i ochrona danych"/>
+<DockPanel><Button Content="7z.exe" Width="110" Click="PickTool"/><TextBlock Name="v7" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" Margin="10,0"/><TextBox Name="sevenPath" IsReadOnly="True"/></DockPanel>
+<DockPanel Margin="0,6"><Button Content="Rar.exe" Width="110" Tag="rar" Click="PickTool"/><TextBlock Name="vr" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" Margin="10,0"/><TextBox Name="rarPath" IsReadOnly="True"/></DockPanel>
+<StackPanel Orientation="Horizontal"><TextBlock Text="Limit wypakowania (GiB)" VerticalAlignment="Center"/><TextBox Name="maxSize" Width="95" Margin="12,0"/><Button Click="SaveOptions" Content="Zapisz ustawienia" Style="{StaticResource primary}"/><Button Click="History" Content="Historia"/></StackPanel>
+<TextBlock Style="{StaticResource section}" Text="Automatyczna kopia 7z   •   codziennie, gdy użytkownik jest zalogowany"/>
+<DockPanel><Button Content="Folder źródłowy" Width="165" Click="PickDir"/><TextBox Name="source" IsReadOnly="True"/></DockPanel>
+<DockPanel Margin="0,6"><Button Content="Miejsce kopii" Width="165" Click="PickDir" Tag="dest"/><TextBox Name="destination" IsReadOnly="True"/></DockPanel>
+<WrapPanel><TextBox Name="at" Width="78" Margin="0,0,10,0"/><Button Click="Backup" Content="Wykonaj teraz"/><Button Click="Schedule" Content="Włącz / zmień termin"/><Button Click="Schedule" Tag="off" Content="Wyłącz harmonogram"/></WrapPanel>
+<TextBlock Style="{StaticResource section}" Text="Menu kontekstowe Eksploratora Windows"/>
+<StackPanel Orientation="Horizontal"><Button Click="Shell" Content="Dodaj polecenia"/><Button Click="Shell" Tag="off" Content="Usuń polecenia"/><TextBlock Text="Windows 11   •   Pokaż więcej opcji" VerticalAlignment="Center"/></StackPanel>
+</StackPanel></ScrollViewer>
+</Grid></Border></DockPanel></Window>
+
+

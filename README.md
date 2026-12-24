@@ -1,0 +1,38 @@
+# Paker 2.1
+
+Polski program do pakowania, rozpakowywania i odzyskiwania plików w Windows x64. Interfejs powstał w C# i WPF.
+
+**[Pobierz instalator](https://github.com/zetmar-collab/Paker/releases/download/v2.1.0/Instalator-Paker.exe)** · [Uruchom bez instalacji](https://github.com/zetmar-collab/Paker/releases/download/v2.1.0/Paker.exe) · [Sumy SHA-256](https://github.com/zetmar-collab/Paker/releases/download/v2.1.0/SHA256SUMS.txt) · [Instrukcja](Instrukcja.txt)
+
+![Tworzenie archiwum w Pakerze](docs/preview.png)
+
+## Pierwsze uruchomienie
+
+1. Zainstaluj [.NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/download/dotnet/10.0) oraz [7-Zip](https://www.7-zip.org/download.html) w wersji 23 lub nowszej.
+2. Do tworzenia, edycji i naprawy RAR oraz personalizacji EXE potrzebujesz również [WinRAR](https://www.rarlab.com/download.htm) 7 lub nowszego, zgodnie z licencją producenta.
+3. Uruchom instalator albo bezpośrednio plik `Paker.exe`. Instalator tworzy skróty do pakowania i menedżera archiwów na pulpicie oraz skrót w menu Start.
+4. W zakładce **Pakery** sprawdź wykryte narzędzia. Paker szuka brakujących programów w katalogach internetowych. Zewnętrzne programy instalujesz osobno.
+
+## Funkcje
+
+- ZIP, 7z, RAR, dzielenie na części i archiwa samorozpakowujące EXE.
+- Szyfrowanie AES-256. Do haseł z polskimi znakami wybierz 7z lub standardowy EXE.
+- Przeglądanie folderów, wyszukiwanie i testowanie. Edycja pojedynczych nieszyfrowanych ZIP, 7z i RAR z kopią oryginału.
+- Konwersja, kolejka operacji, kopie dzienne, opcjonalne menu Eksploratora i ciemny motyw.
+- Naprawa RAR oraz odzyskiwanie czytelnych plików z raportem. Odzysk może być częściowy.
+
+## Dodatkowe pakery
+
+Profile TAR i 7zG przeszły testy z lokalnymi narzędziami. Profile ARJ, LHA/LZH, ACE, UC2, PKZIP, PKUNZIP i ZIP-NT wymagają zgodnych programów Windows i nie zostały sprawdzone z każdym archiwizatorem. Wtyczki WCX obsługuje Total Commander. Zewnętrzne wypakowywanie ACE, UC2 i PKUNZIP stosuj wyłącznie dla zaufanych archiwów. Limit rozmiaru jest w tych trybach sprawdzany po zapisie.
+
+[Menedżer](docs/manager.png) · [Kreator EXE](docs/creator.png) · [Kolejka](docs/batch.png) · [Pakery](docs/catalog.png) · [Ustawienia](docs/settings.png)
+
+## Budowanie i testy
+
+Na Windows x64 z SDK .NET 10 i PowerShell 7 uruchom z katalogu repozytorium
+
+```powershell
+pwsh -File .\build.ps1
+```
+
+Skrypt buduje aplikację i instalator, uruchamia testy oraz sprawdza tworzenie skrótów w katalogu tymczasowym. Pełny zestaw testów wymaga standardowych instalacji 7-Zip z 7zG, WinRAR i systemowego tar.exe. Instalator jest kompilowany za pomocą kompilatora .NET Framework 4.x. Wyniki znajdziesz w folderze `wydanie`. Samą aplikację zbudujesz poleceniem `dotnet publish PakerApp/Paker.csproj -c Release -o wydanie`.

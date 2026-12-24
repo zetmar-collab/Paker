@@ -1,0 +1,36 @@
+PAKER 2.1   |   Windows x64
+
+Uruchom Paker.exe lub użyj Instalator-Paker.exe, aby umieścić aplikację w folderze użytkownika i dodać skrót do menu Start oraz dwa skróty na pulpicie (Paker i Paker - Menedżer archiwów). Wymagane są .NET Desktop Runtime 10 x64 oraz 7-Zip (23 lub nowszy). Tworzenie, edycja i naprawa RAR wymagają Rar.exe z WinRAR 7 lub nowszego, a kreator EXE wymaga także WinRAR.exe. Te narzędzia nie są dołączone do pakietu. Korzystaj z WinRAR zgodnie z licencją. W Ustawieniach możesz sprawdzić wersje i wskazać pliki wykonywalne z zaufanej instalacji.
+
+PAKERY
+Przy starcie program sprawdza znane foldery instalacji, PATH, katalog Packers obok aplikacji i wybrane ścieżki z konfiguracji Total Commandera. W zakładce Pakery możesz przeszukać dowolny folder lub dysk, wskazać plik ręcznie i powtórzyć wykrywanie. Obsługiwane są programy Windows x86 i x64. Wersje DOS wymagają innego środowiska.
+
+Gdy brakuje programów, Paker wyszukuje je na stronach produktów i w katalogach online. Nie wysyła nazw Twoich plików ani ścieżek do archiwów. Źródło otwiera stronę w przeglądarce. Szukaj otwiera wyszukiwarkę z nazwą programu. Paker nie pobiera ani nie uruchamia instalatorów. Sprawdź wydawcę i zgodność programu przed instalacją. Dla ACE dostępna jest informacja o archiwizatorze, dla UC2 również strona współczesnego portu uc2.exe. Strona produktu nie gwarantuje dostępności konkretnej wersji.
+
+Wybierz profil w polu Format. Podstawowe ZIP i 7z używają 7z.exe, RAR korzysta z Rar.exe. Dodatkowe profile obejmują systemowy TAR, ARJ, LHA/LZH, UC2, ACE, PKZIP, ZIP-NT i 7zG. Wymagają odpowiedniego narzędzia z obsługą poleceń, pracują bez hasła i bez podziału, mogą potrzebować miejsca na tymczasową kopię danych. Nazwy plików i składnia zależą od wersji zewnętrznego programu. Nie używaj niesprawdzonych wersji do jedynej kopii danych.
+ARJ, LZH i TAR otwieraj w Menedżerze przez 7-Zip. Dla ZIP dostępne jest dodatkowe polecenie PKUNZIP po wykryciu narzędzia. ACE i UC2 wymagają własnego programu do listowania, testowania i wypakowania. Używaj ich wyłącznie do zaufanych archiwów. Zewnętrzne wypakowywanie korzysta z zabezpieczeń narzędzia, a rozmiar sprawdzany jest dopiero po zapisie. Wtyczki WCX obsługuje oddzielnie Total Commander otwierany przyciskiem WCX w Total Commanderze.
+
+NOWE ARCHIWUM
+Przeciągnij pliki i foldery. Wybierz format, kompresję i ewentualnie rozmiar części w MiB. Zapisz pod nową nazwą poza spakowanym folderem. Program sprawdzi archiwum przed zapisem. Nie zmieniaj źródeł podczas pakowania. Dowiązania i pliki wirtualne są odrzucane. Jeśli dane są w chmurze, użyj lokalnej kopii bez dowiązań.
+
+Hasło jest opcjonalne. Zapamiętaj je przed utworzeniem archiwum. ZIP używa AES-256, nazwy są widoczne. 7z i RAR z hasłem szyfrują również nagłówki. W ZIP i RAR stosuj drukowalne znaki ASCII, w 7z i standardowym EXE można używać polskich liter. Hasła trafiają do narzędzi przez standardowe wejście. Nie są zapisywane w ustawieniach. Po pracy wyczyść pole hasła w Menedżerze.
+
+Standardowe EXE to pojedyncze samorozpakowujące archiwum 7z. Kreator EXE używa WinRAR i pozwala ustawić tytuł, opis, nazwę podfolderu i plik .ico. Kreator nie obsługuje szyfrowania. Nie uruchamiaj nieznanych plików EXE. Paker analizuje archiwa bez ich uruchamiania.
+
+MENEDŻER
+Wprowadź hasło przed otwarciem lub wpisz je i kliknij Odśwież. Dla zestawu części wybierz .zip.001, .7z.001 lub pierwszą część .part1.rar. Wszystkie części muszą leżeć razem. Wybór nagłówka sortuje listę. Dwuklik w folder otwiera go, wyszukiwarka filtruje całe archiwum. Wypakuj zapisuje całą zawartość w osobnym folderze.
+Przy konflikcie nazw program przerwie operację. Limit rozpakowania wynosi domyślnie 100 GiB i dotyczy rozmiaru zgłoszonego przez archiwum. To kontrola wstępna. Nie zastępuje izolacji nieznanych plików. Podczas pracy zapewnij miejsce na kopie robocze i wynik.
+
+Edycja pojedynczego nieszyfrowanego ZIP, 7z lub RAR pozwala usuwać elementy i dodawać pliki do katalogu głównego. Oryginał jest zachowany obok jako .bak. Aby go przywrócić, skopiuj go pod nową nazwą z właściwym rozszerzeniem. Pełne usunięcie zawartości jest zablokowane. Szyfrowane archiwa, EXE i zestawy części wypakuj i utwórz ponownie. Konwertuj tworzy osobny ZIP, 7z lub RAR. Wybierz format w polu typu pliku w oknie zapisu. Wpisane hasło zabezpieczy także wynik.
+
+ODZYSK
+Pracuj na kopii. Paker dodaje do nowych RAR dane naprawcze 5%. Dla pojedynczego RAR używa narzędzia RAR. Dla pozostałych formatów wymaga czytelnego spisu treści, sprawdza każdy plik oddzielnie i ponownie pakuje poprawne pliki. To może potrwać przy dużej liczbie wpisów. Puste foldery mogą być pominięte. Wynikiem dla EXE i zestawów części jest pojedynczy 7z. Raport można zapisać do TXT. Brakujące części i poważne uszkodzenia mogą uniemożliwić odzysk. Test poprawności nie potwierdza kompletności pierwotnego zestawu.
+
+KOLEJKA
+Wybierz operację i wiele plików. Przeciągnięcie do kolejki dodaje testy. Zadania wykonują się kolejno. Anulowanie zatrzymuje bieżącą pracę, wcześniejsze wyniki pozostają. Kolejka działa do zamknięcia programu. Wspólne hasło jest opcjonalne.
+
+USTAWIENIA
+Zalecane jest włączanie integracji z docelowego miejsca instalacji. Dodaj polecenia włącza pakowanie pojedynczego pliku lub folderu oraz wypakowywanie z menu kontekstowego. W Windows 11 rozwiń Pokaż więcej opcji.
+Kopia dzienna tworzy nowy, nieszyfrowany plik 7z przy zalogowanym użytkowniku. Wybierz dwa osobne foldery, podaj godzinę HH:mm i kliknij Włącz / zmień termin. Działa jeden harmonogram na użytkownika. Nie usuwa starych kopii. Sprawdzaj historię i wolne miejsce. Zmiany terminów i integracji zależą od uprawnień użytkownika. Ustawienia i lokalna historia ze ścieżkami są w %LOCALAPPDATA%\Paker.
+Aby odinstalować, najpierw wyłącz harmonogram i usuń polecenia w Ustawieniach, jeśli były włączone. Następnie zamknij aplikację i usuń oba skróty z pulpitu, skrót Paker z menu Start oraz folder %LOCALAPPDATA%\Programs\Paker. Ustawienia i kopie pozostają oddzielnie.
+

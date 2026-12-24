@@ -1,0 +1,11 @@
+/projekt38/
+/PakerApp/probe/
+/wydanie/
+**/bin/
+**/obj/
+.vs/
+*.user
+*.bak
+*.log
+.paker-*/
+settings.json

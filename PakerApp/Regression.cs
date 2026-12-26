@@ -17,6 +17,69 @@ static class Regression
         void Assert(bool ok) { if (!ok) throw new Exception("Test nie powiódł się."); }
         void Block(Action a) { try { a(); } catch (IOException) { return; } throw new Exception("Brak blokady."); }
         var x = new Engine(default);
+        var now = new DateTime(2028, 2, 1, 18, 30, 0);
+        void CheckPlan(Preferences plan, DateTime first, string pattern)
+        {
+            Assert(plan.Next(now) == first);
+            dynamic definition = plan.Definition((object)Preferences.Scheduler(), now);
+            string xml = definition.XmlText;
+            Assert(xml.Contains(pattern) && xml.Contains(first.ToString("yyyy-MM-dd'T'HH:mm:ss")) && xml.Contains("--backup"));
+        }
+        Case("Harmonogram dzienny ze starszych ustawień", () =>
+        {
+            var old = System.Text.Json.JsonSerializer.Deserialize<Preferences>("{\"At\":\"18:00\"}");
+            CheckPlan(old, new DateTime(2028, 2, 2, 18, 0, 0), "ScheduleByDay");
+        });
+        Case("Kopia co tydzień", () =>
+        {
+            var p = new Preferences { Frequency = BackupMode.Weekly, Weekday = DayOfWeek.Sunday };
+            CheckPlan(p, new DateTime(2028, 2, 6, 18, 0, 0), "<Sunday");
+            p.Weekday = now.DayOfWeek;
+            Assert(p.Next(now) == now.Date.AddDays(7).AddHours(18));
+        });
+        Case("Kopia co miesiąc i ostatni dzień lutego", () =>
+        {
+            var p = new Preferences { Frequency = BackupMode.Monthly, MonthDay = 31 };
+            CheckPlan(p, new DateTime(2028, 3, 31, 18, 0, 0), "<Day>31</Day>");
+            p.MonthDay = 0;
+            CheckPlan(p, new DateTime(2028, 2, 29, 18, 0, 0), "<Day>Last</Day>");
+        });
+        Case("Jednorazowa kopia i odrzucenie minionej daty", () =>
+        {
+            var p = new Preferences { Frequency = BackupMode.Once, OnceDate = now.Date.AddDays(5) };
+            CheckPlan(p, new DateTime(2028, 2, 6, 18, 0, 0), "TimeTrigger");
+            Block(() => p.Next(now.AddDays(6)));
+            p.OnceDate = null;
+            Block(() => p.Next(now));
+            Block(() => new Preferences { At = "25:09" }.Next(now));
+        });
+        Case("Rejestracja i zachowanie dotychczasowych skojarzeń", () =>
+        {
+            string sandbox = @"Software\Paker\Tests-" + Guid.NewGuid().ToString("N");
+            var user = Microsoft.Win32.Registry.CurrentUser;
+            try
+            {
+                using var scope = user.CreateSubKey(sandbox);
+                using var zip = scope.CreateSubKey(Associations.Classes + ".zip");
+                zip.SetValue("", "Other.Zip");
+                string path = P(@"Aplikacja z odstępem\Paker.exe");
+                Associations.Write(scope, P("Paker.exe"));
+                Associations.Write(scope, path);
+                Assert((string)zip.GetValue("") == "Other.Zip");
+                using var apps = scope.OpenSubKey(Associations.Registered);
+                using var formats = scope.OpenSubKey((string)apps.GetValue("Paker") + @"\FileAssociations");
+                Assert(formats.ValueCount == 8 && formats.GetValue(".exe") == null);
+                foreach (string ext in Associations.Extensions)
+                {
+                    string id = (string)formats.GetValue(ext);
+                    using var command = scope.OpenSubKey(Associations.Classes + id + @"\shell\open\command");
+                    Assert((string)command.GetValue("") == "\"" + path + "\" --open \"%1\"");
+                    using var choices = scope.OpenSubKey(Associations.Classes + ext + @"\OpenWithProgids");
+                    Assert(choices.GetValueNames().Contains(id));
+                }
+            }
+            finally { user.DeleteSubKeyTree(sandbox, false); }
+        });
         Case("Konflikt nazw i usuwanie", () =>
         {
             using (var z = ZipFile.Open(P("duplicate.zip"), ZipArchiveMode.Create)) { z.CreateEntry("a.txt"); z.CreateEntry("A.txt"); }

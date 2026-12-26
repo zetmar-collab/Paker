@@ -9,6 +9,15 @@ using Microsoft.Win32;
 
 public partial class MainWindow
 {
+    void ChooseDefaults(object sender, RoutedEventArgs e) => Try(() =>
+    {
+        Associations.Register(Environment.ProcessPath);
+        var uri = "ms-settings:defaultapps";
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+            uri += "?registeredAppUser=Paker";
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
+    }, "W ustawieniach Windows wybierz rozszerzenie i zatwierdź program Paker.");
+
     sealed record Item(string Label, string File, string Target)
     {
         public string Result { get; set; } = "Oczekuje";
@@ -22,7 +31,13 @@ public partial class MainWindow
         rarPath.Text = prefs.Rar;
         source.Text = prefs.Source;
         destination.Text = prefs.Destination;
+        weekDay.ItemsSource = new[] { "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela" };
+        monthDay.ItemsSource = Enumerable.Range(1, 31).Select(n => n.ToString()).Append("Ostatni dzień");
+        weekDay.SelectedIndex = ((int)prefs.Weekday + 6) % 7;
+        monthDay.SelectedIndex = prefs.MonthDay == 0 ? 31 : prefs.MonthDay - 1;
+        onceDate.SelectedDate = prefs.OnceDate ?? DateTime.Today.AddDays(1);
         at.Text = prefs.At;
+        frequency.SelectedIndex = (int)prefs.Frequency;
         maxSize.Text = prefs.Limit.ToString();
         Versions(); Theme(null, null);
     }
@@ -60,31 +75,49 @@ public partial class MainWindow
         prefs.Limit = n; prefs.Rar = rarPath.Text; prefs.Seven = sevenPath.Text;
         prefs.Save(); Versions();
     }, "Zapisano ustawienia narzędzi i limit.");
-    Preferences BackupOptions()
+    void DateError(object sender, DatePickerDateValidationErrorEventArgs e)
+    {
+        e.ThrowException = false;
+        onceDate.SelectedDate = null;
+        nextRun.Text = "Wybierz prawidłową datę z kalendarza.";
+    }
+    void UpdateSchedule(object sender, RoutedEventArgs e)
+    {
+        if (nextRun == null || frequency.SelectedIndex < 0) return;
+        var mode = (BackupMode)frequency.SelectedIndex;
+        weekBox.Visibility = mode == BackupMode.Weekly ? Visibility.Visible : Visibility.Collapsed;
+        monthBox.Visibility = mode == BackupMode.Monthly ? Visibility.Visible : Visibility.Collapsed;
+        dateBox.Visibility = mode == BackupMode.Once ? Visibility.Visible : Visibility.Collapsed;
+        try
+        {
+            var selection = CurrentSchedule();
+            var date = selection.Next(DateTime.Now);
+            nextRun.Text = $"Po zapisaniu najbliższa kopia przypada {date:dd.MM.yyyy} o {date:HH:mm}." +
+                (mode == BackupMode.Monthly && selection.MonthDay > 28 ? " Krótsze miesiące bez tego dnia zostaną pominięte." : "");
+        }
+        catch (IOException ex) { nextRun.Text = ex.Message; }
+    }
+    Preferences CurrentSchedule() => new()
+    {
+        At = at.Text.Trim(),
+        Frequency = (BackupMode)frequency.SelectedIndex,
+        Weekday = (DayOfWeek)((weekDay.SelectedIndex + 1) % 7),
+        MonthDay = (monthDay.SelectedIndex + 1) % 32,
+        OnceDate = onceDate.SelectedDate
+    };
+    void ValidateFolders()
     {
         if (!Directory.Exists(source.Text) || !Directory.Exists(destination.Text) ||
             (destination.Text.TrimEnd('\\') + "\\").StartsWith(source.Text.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
             throw new IOException("Wybierz folder źródłowy i miejsce kopii poza nim.");
-        if (!TimeOnly.TryParseExact(at.Text, "HH:mm", out var time)) throw new IOException("Podaj godzinę w formacie HH:mm.");
-        return new Preferences
-        {
-            Source = source.Text,
-            Destination = destination.Text,
-            At = time.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
-            Tools = new(prefs.Tools),
-            Seven = prefs.Seven,
-            Rar = prefs.Rar,
-            Limit = prefs.Limit,
-            Dark = prefs.Dark
-        };
     }
     async void Backup(object s, RoutedEventArgs e)
     {
         try
         {
-            var oneTime = BackupOptions();
-            var src = oneTime.Source;
-            var target = Path.Combine(oneTime.Destination, Path.GetFileName(src) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".7z");
+            ValidateFolders();
+            var src = source.Text;
+            var target = Path.Combine(destination.Text, Path.GetFileName(src) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".7z");
             await Work(x => "Zapisano kopię " + x.Create(target, [src], 5, 0));
         }
         catch (Exception ex) { Error(ex); }
@@ -95,12 +128,23 @@ public partial class MainWindow
         Try(() =>
         {
             if (!enable) { prefs.Schedule(false); return; }
-            var next = BackupOptions();
+            ValidateFolders();
+            var next = CurrentSchedule();
+            next.Next(DateTime.Now);
+            next.Source = source.Text;
+            next.Destination = destination.Text;
+            next.Tools = new(prefs.Tools);
+            next.Seven = prefs.Seven;
+            next.Rar = prefs.Rar;
+            next.Limit = prefs.Limit;
+            next.Dark = prefs.Dark;
             next.Save();
             try { next.Schedule(true); }
             catch { prefs.Save(); throw; }
             prefs.Source = next.Source; prefs.Destination = next.Destination; prefs.At = next.At;
-        }, enable ? "Zaplanowano kopię dzienną o " + at.Text : "Wyłączono harmonogram.");
+            prefs.Frequency = next.Frequency; prefs.Weekday = next.Weekday;
+            prefs.MonthDay = next.MonthDay; prefs.OnceDate = next.OnceDate;
+        }, enable ? "Zapisano harmonogram • " + frequency.Text + " • " + at.Text : "Wyłączono harmonogram.");
     }
     void Shell(object sender, RoutedEventArgs e)
     {

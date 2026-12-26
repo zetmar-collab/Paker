@@ -1,8 +1,8 @@
-# Paker 2.1
+# Paker 2.3
 
 Polski program do pakowania, rozpakowywania i odzyskiwania plików w Windows x64. Interfejs powstał w C# i WPF.
 
-**[Pobierz instalator](https://github.com/zetmar-collab/Paker/releases/download/v2.1.0/Instalator-Paker.exe)** · [Uruchom bez instalacji](https://github.com/zetmar-collab/Paker/releases/download/v2.1.0/Paker.exe) · [Sumy SHA-256](https://github.com/zetmar-collab/Paker/releases/download/v2.1.0/SHA256SUMS.txt) · [Instrukcja](Instrukcja.txt)
+**[Pobierz instalator 2.3](https://github.com/zetmar-collab/Paker/releases/download/v2.3.0/Instalator-Paker.exe)** · [Uruchom bez instalacji](https://github.com/zetmar-collab/Paker/releases/download/v2.3.0/Paker.exe) · [Sumy SHA-256](https://github.com/zetmar-collab/Paker/releases/download/v2.3.0/SHA256SUMS.txt) · [Instrukcja](Instrukcja.txt)
 
 ![Tworzenie archiwum w Pakerze](docs/preview.png)
 
@@ -12,13 +12,22 @@ Polski program do pakowania, rozpakowywania i odzyskiwania plików w Windows x64
 2. Do tworzenia, edycji i naprawy RAR oraz personalizacji EXE potrzebujesz również [WinRAR](https://www.rarlab.com/download.htm) 7 lub nowszego, zgodnie z licencją producenta.
 3. Uruchom instalator albo bezpośrednio plik `Paker.exe`. Instalator tworzy skróty do pakowania i menedżera archiwów na pulpicie oraz skrót w menu Start.
 4. W zakładce **Pakery** sprawdź wykryte narzędzia. Paker szuka brakujących programów w katalogach internetowych. Zewnętrzne programy instalujesz osobno.
+5. Aby otwierać archiwa dwuklikiem w Pakerze, przejdź do **Ustawienia → Wybierz domyślne formaty**. W Windows wybierz rozszerzenie i zatwierdź Paker. Instalator dodaje program do listy dostępnych aplikacji i zachowuje dotychczasowe wybory.
+
+## Automatyczna kopia 7z
+
+W **Ustawieniach** wybierz folder źródłowy, miejsce kopii i godzinę. Kopia może powstawać codziennie, co tydzień, co miesiąc lub jednorazowo w określonym dniu. Sprawdź najbliższy termin i kliknij **Włącz / zmień termin**.
+
+Jeśli wybierzesz 31. dzień miesiąca, harmonogram pominie krótsze miesiące. Opcja **Ostatni dzień** uwzględnia długość każdego miesiąca. Kopie są nieszyfrowane i wymagają zalogowanego użytkownika. Program zachowuje wcześniejsze kopie.
+
+[Podgląd harmonogramu miesięcznego](docs/schedule.png) · [Kopia jednorazowa](docs/once.png)
 
 ## Funkcje
 
 - ZIP, 7z, RAR, dzielenie na części i archiwa samorozpakowujące EXE.
 - Szyfrowanie AES-256. Do haseł z polskimi znakami wybierz 7z lub standardowy EXE.
 - Przeglądanie folderów, wyszukiwanie i testowanie. Edycja pojedynczych nieszyfrowanych ZIP, 7z i RAR z kopią oryginału.
-- Konwersja, kolejka operacji, kopie dzienne, opcjonalne menu Eksploratora i ciemny motyw.
+- Konwersja, kolejka operacji, kopie dzienne, tygodniowe, miesięczne lub jednorazowe, opcjonalne menu Eksploratora i ciemny motyw.
 - Naprawa RAR oraz odzyskiwanie czytelnych plików z raportem. Odzysk może być częściowy.
 
 ## Dodatkowe pakery
@@ -36,3 +45,5 @@ pwsh -File .\build.ps1
 ```
 
 Skrypt buduje aplikację i instalator, uruchamia testy oraz sprawdza tworzenie skrótów w katalogu tymczasowym. Pełny zestaw testów wymaga standardowych instalacji 7-Zip z 7zG, WinRAR i systemowego tar.exe. Instalator jest kompilowany za pomocą kompilatora .NET Framework 4.x. Wyniki znajdziesz w folderze `wydanie`. Samą aplikację zbudujesz poleceniem `dotnet publish PakerApp/Paker.csproj -c Release -o wydanie`.
+
+

@@ -30,7 +30,7 @@
 <Button Style="{StaticResource navBtn}" Name="catalog" Click="Page" Content="Pakery"/><Button Style="{StaticResource navBtn}" Name="options" Click="Page" Content="Ustawienia"/>
 </StackPanel>
 <StackPanel Orientation="Horizontal"><Path Fill="#49E1C1" Data="M0,7 L16,0 32,7 16,15 Z M0,10 L14,17 14,34 0,26 Z M18,17 L32,10 32,26 18,34 Z" VerticalAlignment="Center"/>
-<TextBlock Text="Paker" FontWeight="Bold" FontSize="26" Foreground="White" Margin="12,0"/><TextBlock Text="2.1" Foreground="#69E5CB" VerticalAlignment="Center"/></StackPanel>
+<TextBlock Text="Paker" FontWeight="Bold" FontSize="26" Foreground="White" Margin="12,0"/><TextBlock Text="2.3" Foreground="#69E5CB" VerticalAlignment="Center"/></StackPanel>
 </DockPanel></Border>
 <DockPanel DockPanel.Dock="Bottom" Margin="28,0,28,18">
 <Button x:Name="cancel" DockPanel.Dock="Right" Click="Cancel" Visibility="Collapsed" Content="Anuluj"/>
@@ -97,17 +97,31 @@
 </DataGrid.Columns></DataGrid></DockPanel><ScrollViewer Name="settings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
 <StackPanel>
 <DockPanel><CheckBox DockPanel.Dock="Right" Name="dark" Content="Tryb ciemny" Click="Theme" Margin="0,0,18,0"/><TextBlock FontWeight="SemiBold" FontSize="22" Text="Ustawienia"/></DockPanel>
+<TextBlock Style="{StaticResource section}" Text="Program domyślny do archiwów"/>
+<DockPanel><Button Content="Wybierz domyślne formaty" Style="{StaticResource primary}" Click="ChooseDefaults"/>
+<TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="8,0,0,0" Text="W ustawieniach Windows wybierz Pakera dla ZIP, 7z, RAR, TAR, ARJ, LHA, LZH lub pierwszej części .001."/></DockPanel>
 <TextBlock Style="{StaticResource section}" Text="Narzędzia i ochrona danych"/>
 <DockPanel><Button Content="7z.exe" Width="110" Click="PickTool"/><TextBlock Name="v7" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" Margin="10,0"/><TextBox Name="sevenPath" IsReadOnly="True"/></DockPanel>
 <DockPanel Margin="0,6"><Button Content="Rar.exe" Width="110" Tag="rar" Click="PickTool"/><TextBlock Name="vr" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" Margin="10,0"/><TextBox Name="rarPath" IsReadOnly="True"/></DockPanel>
 <StackPanel Orientation="Horizontal"><TextBlock Text="Limit wypakowania (GiB)" VerticalAlignment="Center"/><TextBox Name="maxSize" Width="95" Margin="12,0"/><Button Click="SaveOptions" Content="Zapisz ustawienia" Style="{StaticResource primary}"/><Button Click="History" Content="Historia"/></StackPanel>
-<TextBlock Style="{StaticResource section}" Text="Automatyczna kopia 7z   •   codziennie, gdy użytkownik jest zalogowany"/>
+<TextBlock Style="{StaticResource section}" Text="Automatyczna kopia 7z   •   gdy użytkownik jest zalogowany"/>
 <DockPanel><Button Content="Folder źródłowy" Width="165" Click="PickDir"/><TextBox Name="source" IsReadOnly="True"/></DockPanel>
 <DockPanel Margin="0,6"><Button Content="Miejsce kopii" Width="165" Click="PickDir" Tag="dest"/><TextBox Name="destination" IsReadOnly="True"/></DockPanel>
-<WrapPanel><TextBox Name="at" Width="78" Margin="0,0,10,0"/><Button Click="Backup" Content="Wykonaj teraz"/><Button Click="Schedule" Content="Włącz / zmień termin"/><Button Click="Schedule" Tag="off" Content="Wyłącz harmonogram"/></WrapPanel>
+<StackPanel Orientation="Horizontal" Margin="0,6,0,6">
+<StackPanel Width="211"><TextBlock Text="Częstotliwość"/><ComboBox Name="frequency" SelectionChanged="UpdateSchedule">
+<ComboBoxItem>Codziennie</ComboBoxItem><ComboBoxItem>Co tydzień</ComboBoxItem><ComboBoxItem>Co miesiąc</ComboBoxItem><ComboBoxItem>Określona data</ComboBoxItem>
+</ComboBox></StackPanel>
+<StackPanel Width="196" Name="weekBox"><TextBlock Text="Dzień tygodnia"/><ComboBox Name="weekDay" SelectionChanged="UpdateSchedule"/></StackPanel>
+<StackPanel Width="196" Name="monthBox"><TextBlock Text="Dzień miesiąca"/><ComboBox Name="monthDay" SelectionChanged="UpdateSchedule"/></StackPanel>
+<StackPanel Width="196" Name="dateBox"><TextBlock Text="Data jednorazowej kopii"/><DatePicker Name="onceDate" Language="pl-PL" Margin="0,6,16,0" Height="36" SelectedDateChanged="UpdateSchedule" DateValidationError="DateError"/></StackPanel>
+<StackPanel><TextBlock Text="Godzina (HH:mm)"/><TextBox Name="at" Margin="0,6,0,0" MaxLength="5" TextChanged="UpdateSchedule"/></StackPanel>
+</StackPanel>
+<TextBlock Name="nextRun" Margin="0,2,0,12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+<WrapPanel><Button Click="Backup" Content="Wykonaj teraz"/><Button Click="Schedule" Content="Włącz / zmień termin"/><Button Click="Schedule" Tag="off" Content="Wyłącz harmonogram"/></WrapPanel>
 <TextBlock Style="{StaticResource section}" Text="Menu kontekstowe Eksploratora Windows"/>
 <StackPanel Orientation="Horizontal"><Button Click="Shell" Content="Dodaj polecenia"/><Button Click="Shell" Tag="off" Content="Usuń polecenia"/><TextBlock Text="Windows 11   •   Pokaż więcej opcji" VerticalAlignment="Center"/></StackPanel>
 </StackPanel></ScrollViewer>
 </Grid></Border></DockPanel></Window>
+
 
 

@@ -8,7 +8,7 @@ using System.Diagnostics;
 using System.Threading;
 using Microsoft.Win32;
 
-class Preferences
+partial class Preferences
 {
     static string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Paker");
     static string Config => Path.Combine(Home, "settings.json");
@@ -72,24 +72,6 @@ class Preferences
             cmd.SetValue("", $"\"{Environment.ProcessPath}\" {item.Item3} \"%1\"");
         }
     }
-    public void Schedule(bool enable)
-    {
-        string id = "Paker-" + WindowsIdentity.GetCurrent().User.Value;
-        var si = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"))
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true,
-            StandardErrorEncoding = Encoding.GetEncoding(852)
-        };
-        string[] args = enable ? ["/Create", "/TN", id, "/SC", "DAILY", "/ST", At, "/TR", "\"" + Environment.ProcessPath + "\" --backup", "/IT", "/F"] :
-            ["/Delete", "/TN", id, "/F"];
-        foreach (var arg in args) si.ArgumentList.Add(arg);
-        using var p = Process.Start(si);
-        var err = p.StandardError.ReadToEnd();
-        p.WaitForExit();
-        if (p.ExitCode != 0) throw new IOException("Harmonogram Windows: " + err);
-    }
 }
 record Sfx(string Title, string Description, string Folder, string Icon);
 partial class Engine
@@ -127,4 +109,5 @@ partial class Engine
         Check(p.ExitCode == 0, "WinRAR nie utworzył EXE. Kod " + p.ExitCode);
     }
 }
+
 

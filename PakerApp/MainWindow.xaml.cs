@@ -17,6 +17,11 @@ public partial class MainWindow : Window
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         if (args is ["--selftest"]) return Checks.Run();
+        if (args is ["--register"])
+        {
+            try { Associations.Register(Environment.ProcessPath); return 0; }
+            catch (Exception ex) { Preferences.Record(ex.Message); return 1; }
+        }
         if (args is ["--backup"])
         {
             try { Preferences.Record("Kopia: " + Preferences.Load().Backup(default)); return 0; }
@@ -25,7 +30,7 @@ public partial class MainWindow : Window
         var w = new MainWindow();
         w.Loaded += async (_, _) =>
         {
-            _ = w.Discover();
+            var discovery = w.Discover();
             if (args is ["--manager"]) { w.Page(w.manage, null); return; }
             if (args.Length == 0) return;
             try
@@ -37,6 +42,7 @@ public partial class MainWindow : Window
                     if (Directory.Exists(f)) w.Queue([f]);
                     else if (File.Exists(f))
                     {
+                        if (!File.Exists(w.prefs.Seven) || Engine.NativeKey(f) != "") await discovery;
                         await w.SelectFile(f);
                         if (args[0] == "--unpack" && w.rows.Length > 0) w.Unpack(null, null);
                     }

@@ -1,4 +1,4 @@
-PAKER 2.1   |   Windows x64
+PAKER 2.3   |   Windows x64
 
 Uruchom Paker.exe lub użyj Instalator-Paker.exe, aby umieścić aplikację w folderze użytkownika i dodać skrót do menu Start oraz dwa skróty na pulpicie (Paker i Paker - Menedżer archiwów). Wymagane są .NET Desktop Runtime 10 x64 oraz 7-Zip (23 lub nowszy). Tworzenie, edycja i naprawa RAR wymagają Rar.exe z WinRAR 7 lub nowszego, a kreator EXE wymaga także WinRAR.exe. Te narzędzia nie są dołączone do pakietu. Korzystaj z WinRAR zgodnie z licencją. W Ustawieniach możesz sprawdzić wersje i wskazać pliki wykonywalne z zaufanej instalacji.
 
@@ -9,6 +9,9 @@ Gdy brakuje programów, Paker wyszukuje je na stronach produktów i w katalogach
 
 Wybierz profil w polu Format. Podstawowe ZIP i 7z używają 7z.exe, RAR korzysta z Rar.exe. Dodatkowe profile obejmują systemowy TAR, ARJ, LHA/LZH, UC2, ACE, PKZIP, ZIP-NT i 7zG. Wymagają odpowiedniego narzędzia z obsługą poleceń, pracują bez hasła i bez podziału, mogą potrzebować miejsca na tymczasową kopię danych. Nazwy plików i składnia zależą od wersji zewnętrznego programu. Nie używaj niesprawdzonych wersji do jedynej kopii danych.
 ARJ, LZH i TAR otwieraj w Menedżerze przez 7-Zip. Dla ZIP dostępne jest dodatkowe polecenie PKUNZIP po wykryciu narzędzia. ACE i UC2 wymagają własnego programu do listowania, testowania i wypakowania. Używaj ich wyłącznie do zaufanych archiwów. Zewnętrzne wypakowywanie korzysta z zabezpieczeń narzędzia, a rozmiar sprawdzany jest dopiero po zapisie. Wtyczki WCX obsługuje oddzielnie Total Commander otwierany przyciskiem WCX w Total Commanderze.
+
+PROGRAM DOMYŚLNY
+Instalator rejestruje Pakera dla bieżącego użytkownika bez zmiany jego wyborów. W Pakerze otwórz Ustawienia i kliknij „Wybierz domyślne formaty”. Również w wersji bez instalacji ten przycisk rejestruje uruchomiony plik EXE. W ustawieniach aplikacji domyślnych Windows odszukaj Paker lub rozszerzenie, np. .zip, wybierz Paker i zatwierdź. Dostępne są .zip, .7z, .rar, .tar, .arj, .lha, .lzh i .001. Rozszerzenie .001 może też oznaczać plik innego typu. Dwuklik otwiera Menedżera archiwów. Aby zmienić wybór, wróć do tych samych ustawień Windows.
 
 NOWE ARCHIWUM
 Przeciągnij pliki i foldery. Wybierz format, kompresję i ewentualnie rozmiar części w MiB. Zapisz pod nową nazwą poza spakowanym folderem. Program sprawdzi archiwum przed zapisem. Nie zmieniaj źródeł podczas pakowania. Dowiązania i pliki wirtualne są odrzucane. Jeśli dane są w chmurze, użyj lokalnej kopii bez dowiązań.
@@ -31,6 +34,8 @@ Wybierz operację i wiele plików. Przeciągnięcie do kolejki dodaje testy. Zad
 
 USTAWIENIA
 Zalecane jest włączanie integracji z docelowego miejsca instalacji. Dodaj polecenia włącza pakowanie pojedynczego pliku lub folderu oraz wypakowywanie z menu kontekstowego. W Windows 11 rozwiń Pokaż więcej opcji.
-Kopia dzienna tworzy nowy, nieszyfrowany plik 7z przy zalogowanym użytkowniku. Wybierz dwa osobne foldery, podaj godzinę HH:mm i kliknij Włącz / zmień termin. Działa jeden harmonogram na użytkownika. Nie usuwa starych kopii. Sprawdzaj historię i wolne miejsce. Zmiany terminów i integracji zależą od uprawnień użytkownika. Ustawienia i lokalna historia ze ścieżkami są w %LOCALAPPDATA%\Paker.
+Automatyczna kopia tworzy nieszyfrowany plik 7z, gdy użytkownik jest zalogowany. Wskaż dwa osobne foldery. Wybierz Codziennie, Co tydzień (dzień tygodnia), Co miesiąc (dzień 1–31 lub Ostatni dzień) albo Określona data (jednorazowo). Jeśli wskazany dzień nie występuje w danym miesiącu, kopia zostanie pominięta. Podaj godzinę HH:mm, sprawdź najbliższy termin i kliknij Włącz / zmień termin. Wykonaj teraz tworzy kopię bez zmiany harmonogramu. Działa jeden harmonogram na użytkownika. Nie usuwa starych kopii. Sprawdzaj historię i wolne miejsce. Zmiany terminów i integracji zależą od uprawnień użytkownika. Ustawienia i lokalna historia ze ścieżkami są w %LOCALAPPDATA%\Paker.
 Aby odinstalować, najpierw wyłącz harmonogram i usuń polecenia w Ustawieniach, jeśli były włączone. Następnie zamknij aplikację i usuń oba skróty z pulpitu, skrót Paker z menu Start oraz folder %LOCALAPPDATA%\Programs\Paker. Ustawienia i kopie pozostają oddzielnie.
+
+
 

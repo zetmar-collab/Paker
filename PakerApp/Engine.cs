@@ -231,6 +231,8 @@ partial class Engine(CancellationToken token)
         var stage = Directory.CreateDirectory(Path.Combine(work.Dir, "stream")).FullName;
         string inner = Unstream(file, stage);
         if (IsTar(inner)) return Extract(inner, target, selected);
+        // Strumień ma jeden plik: wybór musi wskazywać dokładnie jego, także gdy archiwum podmieniono po odczytaniu spisu.
+        Check(selected == null || selected.Length == 1 && Names.Equals(selected[0], Path.GetFileName(inner)), "Lista jest nieaktualna. Otwórz ponownie.");
         token.ThrowIfCancellationRequested();
         Directory.Move(stage, target);
         return "";

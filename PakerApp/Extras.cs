@@ -47,6 +47,15 @@ static class Extras
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".mp3", ".wav", ".mp4", ".mkv"];
     public static bool SafeToPreview(string name) => Previewable.Contains(Path.GetExtension(name).ToLowerInvariant());
 
+    // Ścieżka do otwarcia: dokładnie wybrany plik i tylko bezpiecznego typu, bez zgadywania zamienników.
+    public static string PreviewFile(string folder, string entry)
+    {
+        string path = Path.Combine(folder, entry);
+        if (!File.Exists(path)) throw new IOException("Wypakowany plik różni się od wybranego. Otwórz archiwum ponownie.");
+        if (!SafeToPreview(path)) throw new IOException("Tego typu pliku nie otwieram z podglądu.");
+        return path;
+    }
+
     public static bool Newer(Version current, string tag) =>
         Version.TryParse((tag ?? "").TrimStart('v', 'V'), out var latest) && latest > current;
 

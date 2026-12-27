@@ -91,6 +91,25 @@ static class FeatureTests
             Engine.PropagateZone(f, loose);
             Assert(File.Exists(Path.Combine(loose, "x.exe:Zone.Identifier")));
         });
+        Case("Strumień nie zapełnia dysku", () =>
+        {
+            var f = P("space.txt.gz");
+            using (var gz = new System.IO.Compression.GZipStream(File.Create(f), System.IO.Compression.CompressionLevel.Fastest)) gz.Write("abc"u8);
+            Block(() => new Engine(default) { Reserve = long.MaxValue / 2 }.Extract(f, P("no-space")));
+            Assert(!Path.Exists(P("no-space")));
+        });
+        Case("Podgląd nie otworzy innego pliku niż wybrany", () =>
+        {
+            var f = P("evil.exe.gz");
+            using (var gz = new System.IO.Compression.GZipStream(File.Create(f), System.IO.Compression.CompressionLevel.Fastest)) gz.Write("MZ"u8);
+            // archiwum podmienione po odczytaniu spisu: wybrano a.txt, a w środku jest program
+            Block(() => x.Extract(f, P("swapped"), ["a.txt"]));
+            x.Extract(f, P("same"), ["evil.exe"]);
+            Block(() => Extras.PreviewFile(P("same"), "evil.exe"));
+            Block(() => Extras.PreviewFile(P("same"), "a.txt"));
+            File.WriteAllText(Path.Combine(P("same"), "ok.txt"), "ok");
+            Assert(Extras.PreviewFile(P("same"), "ok.txt") == Path.Combine(P("same"), "ok.txt"));
+        });
         Case("Sumy SHA-256", () =>
         {
             File.WriteAllText(P("abc.txt"), "abc");

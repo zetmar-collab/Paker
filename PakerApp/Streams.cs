@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 partial class Engine
 {
     static readonly string[] Streams = [".gz", ".bz2", ".xz", ".tgz", ".tbz", ".tbz2", ".txz"];
+    public long Reserve = 256L << 20; // tyle zostaje wolne, gdy rozmiar strumienia nie jest znany z góry
     public static bool IsStream(string file) => Streams.Contains(Path.GetExtension(file).ToLowerInvariant());
 
     static string InnerName(string file)
@@ -51,6 +52,7 @@ partial class Engine
                 token.ThrowIfCancellationRequested();
                 total += n;
                 Check(total <= Limit, "Archiwum przekracza ustawiony limit rozpakowania.");
+                Space(output, n + Reserve);
                 target.Write(buffer, 0, n);
             }
         }

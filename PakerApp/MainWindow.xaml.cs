@@ -390,8 +390,7 @@ public partial class MainWindow : Window
         var source = file;
         if (await Work(x => { Directory.CreateDirectory(Integration.PreviewRoot); x.Extract(source, dest, [entry.Path]); return "Otwieram podgląd: " + entry.Name; }, access.Password))
         {
-            var extracted = Engine.IsStream(source) && !File.Exists(Path.Combine(dest, entry.Path)) ? Directory.GetFiles(dest).FirstOrDefault() : Path.Combine(dest, entry.Path);
-            Try(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(extracted) { UseShellExecute = true }), "Podgląd: " + entry.Name);
+            Try(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Extras.PreviewFile(dest, entry.Path)) { UseShellExecute = true }), "Podgląd: " + entry.Name);
         }
     }
     void Up(object s, RoutedEventArgs e)

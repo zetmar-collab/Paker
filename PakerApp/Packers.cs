@@ -62,8 +62,8 @@ static class Catalog
         }
         Include(Path.GetDirectoryName(prefs.Seven));
         Include(Path.GetDirectoryName(prefs.Rar));
-        Include(Path.Combine(AppContext.BaseDirectory, "Packers"));
         Include(Environment.SystemDirectory);
+        Include(Path.Combine(AppContext.BaseDirectory, "Packers"));
         Include(@"C:\totalcmd");
         foreach (var root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs") })
         {
@@ -109,7 +109,7 @@ static class Catalog
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, group.Key);
-                req.Headers.UserAgent.ParseAdd("Paker/2.1 (Windows; packer catalog)");
+                req.Headers.UserAgent.ParseAdd("Paker/" + Extras.Current + " (Windows; packer catalog)");
                 using var res = await Web.SendAsync(req);
                 var html = await res.EnsureSuccessStatusCode().Content.ReadAsStringAsync();
                 foreach (var item in group) item.Online = html.Contains(item.Marker, StringComparison.OrdinalIgnoreCase) ?
@@ -123,7 +123,7 @@ public partial class MainWindow
 {
     readonly Provider[] providers = Catalog.New();
     bool scanning;
-    async Task Discover(string extra = null)
+    async Task Discover(string extra = null, bool online = false)
     {
         if (scanning) return;
         scanning = true;
@@ -135,11 +135,14 @@ public partial class MainWindow
             foreach (var p in providers)
             {
                 p.Location = found.GetValueOrDefault(p.Exe, "");
-                p.Online = p.Found ? "Na dysku" : "Szukam online…";
+                p.Online = p.Found ? "Na dysku" : online ? "Szukam online…" : "Kliknij Wykryj ponownie";
             }
             SyncProviders();
-            scanState.Text = "Sprawdzam źródła brakujących programów…";
-            await Catalog.Lookup(providers);
+            if (online)
+            {
+                scanState.Text = "Sprawdzam źródła brakujących programów…";
+                await Catalog.Lookup(providers);
+            }
             toolGrid.Items.Refresh();
             scanState.Text = $"Dostępne lokalnie: {providers.Count(p => p.Found)} z {providers.Length}. Źródła otwierają się w przeglądarce.";
         }
@@ -156,11 +159,11 @@ public partial class MainWindow
         }
         Versions(); toolGrid.ItemsSource = providers; toolGrid.Items.Refresh();
     }
-    async void Rescan(object sender, RoutedEventArgs e) => await Discover();
+    async void Rescan(object sender, RoutedEventArgs e) => await Discover(online: true);
     async void ScanFolder(object s, RoutedEventArgs e)
     {
         var d = new OpenFolderDialog { Title = "Wybierz folder lub dysk do przeszukania" };
-        if (d.ShowDialog(this) == true) { await Discover(d.FolderName); Try(prefs.Save, "Zapisano wykryte ścieżki."); }
+        if (d.ShowDialog(this) == true) { await Discover(d.FolderName, true); Try(prefs.Save, "Zapisano wykryte ścieżki."); }
     }
     void LocateTool(object sender, RoutedEventArgs e)
     {

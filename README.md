@@ -1,6 +1,8 @@
-# Paker 2.3
+# Paker 2.4
 
 Polski program do pakowania, rozpakowywania i odzyskiwania plików w Windows x64. Interfejs powstał w C# i WPF.
+
+Wydanie 2.4 nie jest jeszcze opublikowane. Poniższe linki prowadzą do 2.3; wersję 2.4 zbudujesz według sekcji „Budowanie i testy”.
 
 **[Pobierz instalator 2.3](https://github.com/zetmar-collab/Paker/releases/download/v2.3.0/Instalator-Paker.exe)** · [Uruchom bez instalacji](https://github.com/zetmar-collab/Paker/releases/download/v2.3.0/Paker.exe) · [Sumy SHA-256](https://github.com/zetmar-collab/Paker/releases/download/v2.3.0/SHA256SUMS.txt) · [Instrukcja](Instrukcja.txt)
 
@@ -18,7 +20,13 @@ Polski program do pakowania, rozpakowywania i odzyskiwania plików w Windows x64
 
 W **Ustawieniach** wybierz folder źródłowy, miejsce kopii i godzinę. Kopia może powstawać codziennie, co tydzień, co miesiąc lub jednorazowo w określonym dniu. Sprawdź najbliższy termin i kliknij **Włącz / zmień termin**.
 
-Jeśli wybierzesz 31. dzień miesiąca, harmonogram pominie krótsze miesiące. Opcja **Ostatni dzień** uwzględnia długość każdego miesiąca. Kopie są nieszyfrowane i wymagają zalogowanego użytkownika. Program zachowuje wcześniejsze kopie.
+Jeśli wybierzesz 31. dzień miesiąca, harmonogram pominie krótsze miesiące. Opcja **Ostatni dzień** uwzględnia długość każdego miesiąca. Kopie wymagają zalogowanego użytkownika. Termin pominięty przy wyłączonym komputerze jest nadrabiany, a nieudana kopia kończy się powiadomieniem.
+
+Możesz mieć kilka zadań, każde z własnymi folderami i terminem. Dla zadania ustawisz:
+
+- **Pomiń** — nazwy i wzorce do wykluczenia, np. `node_modules; *.tmp`,
+- **Zachowaj ostatnich kopii** — starsze kopie tego zadania są usuwane trwale po udanej kopii (0 zachowuje wszystkie),
+- **Szyfruj kopie** — hasło jest przechowywane w ustawieniach zaszyfrowane przez Windows (DPAPI). Zapisz je osobno: na innym koncie lub komputerze nie da się go odczytać z ustawień.
 
 [Podgląd harmonogramu miesięcznego](docs/schedule.png) · [Kopia jednorazowa](docs/once.png)
 
@@ -29,6 +37,12 @@ Jeśli wybierzesz 31. dzień miesiąca, harmonogram pominie krótsze miesiące. 
 - Przeglądanie folderów, wyszukiwanie i testowanie. Edycja pojedynczych nieszyfrowanych ZIP, 7z i RAR z kopią oryginału.
 - Konwersja, kolejka operacji, kopie dzienne, tygodniowe, miesięczne lub jednorazowe, opcjonalne menu Eksploratora i ciemny motyw.
 - Naprawa RAR oraz odzyskiwanie czytelnych plików z raportem. Odzysk może być częściowy.
+- Wypakowanie zaznaczonych elementów i podgląd bezpiecznych typów plików dwuklikiem.
+- `tar.gz`, `tar.bz2`, `tar.xz` wypakowywane jednym krokiem; obsługa ISO i CAB przez 7-Zip.
+- Znacznik „pobrane z internetu” przechodzi na wypakowane, skonwertowane i odzyskane pliki.
+- Powtórzenie i generator hasła, sumy SHA-256, wykluczenia przy pakowaniu.
+- „Wypakuj tutaj” w menu Eksploratora; wiele zaznaczonych plików trafia do jednego okna.
+- Sprawdzanie aktualizacji na żądanie i dezinstalacja z listy aplikacji Windows.
 
 ## Dodatkowe pakery
 

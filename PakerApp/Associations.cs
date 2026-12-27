@@ -9,7 +9,7 @@ internal static class Associations
     internal const string Capabilities = @"Software\Paker\Capabilities";
     internal const string Registered = @"Software\RegisteredApplications";
     internal const string Classes = @"Software\Classes\";
-    internal static readonly string[] Extensions = { ".zip", ".7z", ".rar", ".tar", ".arj", ".lha", ".lzh", ".001" };
+    internal static readonly string[] Extensions = { ".zip", ".7z", ".rar", ".tar", ".arj", ".lha", ".lzh", ".001", ".gz", ".tgz", ".bz2", ".xz" };
 
     [DllImport("shell32.dll")]
     private static extern void SHChangeNotify(uint eventId, uint flags, IntPtr item1, IntPtr item2);
@@ -19,6 +19,20 @@ internal static class Associations
         if (!File.Exists(exe)) throw new FileNotFoundException("Nie znaleziono aplikacji Paker.", exe);
         Write(Registry.CurrentUser, Path.GetFullPath(exe));
         SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+    }
+
+    internal static void Remove(RegistryKey root, string exe)
+    {
+        root.DeleteSubKeyTree(Classes + @"Applications\" + Path.GetFileName(exe), false);
+        foreach (string ext in Extensions)
+        {
+            root.DeleteSubKeyTree(Classes + "Paker.Archive" + ext, false);
+            using (var choices = root.OpenSubKey(Classes + ext + @"\OpenWithProgids", true))
+                if (choices != null) choices.DeleteValue("Paker.Archive" + ext, false);
+        }
+        root.DeleteSubKeyTree(Capabilities, false);
+        using (var apps = root.OpenSubKey(Registered, true))
+            if (apps != null) apps.DeleteValue("Paker", false);
     }
 
     internal static void Write(RegistryKey root, string exe)

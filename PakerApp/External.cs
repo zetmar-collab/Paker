@@ -53,6 +53,7 @@ partial class Engine
     void Stage(string path, string dest)
     {
         token.ThrowIfCancellationRequested();
+        if (Excluded(path)) return;
         if (File.Exists(path)) Copy(path, dest);
         else
         {
@@ -119,6 +120,7 @@ partial class Engine
         {
             Check(Directory.EnumerateFileSystemEntries(tmp.Dir).Any() && Scan(tmp.Dir) <= Limit, "Brak plików lub przekroczono limit.");
             token.ThrowIfCancellationRequested();
+            PropagateZone(file, tmp.Dir);
             Directory.Move(tmp.Dir, target);
         }
         return result;

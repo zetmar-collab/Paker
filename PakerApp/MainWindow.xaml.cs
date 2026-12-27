@@ -22,20 +22,40 @@ public partial class MainWindow : Window
             try { Associations.Register(Environment.ProcessPath); return 0; }
             catch (Exception ex) { Preferences.Record(ex.Message); return 1; }
         }
-        if (args is ["--backup"])
+        if (args.Length is 1 or 2 && args[0] == "--backup") return BackgroundBackup(args.Length == 2 ? args[1] : "");
+        if (args is ["--notify", var note])
         {
-            try { Preferences.Record("Kopia: " + Preferences.Load().Backup(default)); return 0; }
-            catch (Exception e) { Preferences.Record("Błąd kopii: " + e.Message); return 1; }
+            MessageBox.Show(note, "Paker • kopia zapasowa", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return 0;
         }
+        if (args is ["--uninstall"]) return Integration.Uninstall();
+        bool shared = args.Length > 1 && args[0] is "--pack" or "--here";
+        SingleInstance single = null;
+        if (shared)
+        {
+            var paths = args.Skip(1).Select(Path.GetFullPath);
+            single = SingleInstance.Claim(Integration.PipeName);
+            if (single == null && SingleInstance.Send(Integration.PipeName, args[0] + "|" + string.Join("|", paths))) return 0;
+        }
+        using var owned = single;
         var w = new MainWindow();
+        single?.Listen(message =>
+        {
+            var parts = message.Split('|');
+            if (parts[0] is "--pack" or "--here")
+                w.Dispatcher.InvokeAsync(() => { w.Accept(parts[0], parts[1..]); w.Activate(); });
+        });
         w.Loaded += async (_, _) =>
         {
             var discovery = w.Discover();
+            var repair = Task.Run(() => Integration.Repair(w.prefs));
+            if (Preferences.Damaged != null)
+                MessageBox.Show(w, "Plik ustawień był uszkodzony, więc wczytano domyślne. Kopia uszkodzonego pliku:\n" + Preferences.Damaged, "Paker", MessageBoxButton.OK, MessageBoxImage.Warning);
             if (args is ["--manager"]) { w.Page(w.manage, null); return; }
             if (args.Length == 0) return;
             try
             {
-                if (args[0] == "--pack") w.Queue(args.Skip(1).Select(Path.GetFullPath).ToArray());
+                if (shared) w.Accept(args[0], args.Skip(1).Select(Path.GetFullPath).ToArray());
                 else
                 {
                     string f = Path.GetFullPath(args.Last());
@@ -52,14 +72,54 @@ public partial class MainWindow : Window
         };
         return new Application().Run(w);
     }
+    static int BackgroundBackup(string id)
+    {
+        if (Preferences.Load().RunBackup(id)) return 0;
+        // Osobny proces, aby otwarte powiadomienie nie blokowało następnych uruchomień zadania.
+        var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath) { UseShellExecute = false };
+        start.ArgumentList.Add("--notify");
+        start.ArgumentList.Add("Automatyczna kopia nie powstała.\n" + (BackupStatus.Read(id)?.Message.Split('\n')[0] ?? "Sprawdź Historię w Pakerze."));
+        try { System.Diagnostics.Process.Start(start); }
+        catch (System.ComponentModel.Win32Exception e) { Preferences.Record(e.Message); }
+        return 1;
+    }
+    System.Windows.Threading.DispatcherTimer hereTimer;
+    readonly List<Item> here = new();
+    // Pliki z menu Eksploratora: także te dosłane przez kolejne uruchomienia.
+    void Accept(string verb, string[] paths)
+    {
+        if (verb == "--pack")
+        {
+            if (job == null) Page(make, null);
+            Queue(paths);
+            return;
+        }
+        if (job == null) Page(batch, null);
+        foreach (var f in paths.Where(File.Exists)) here.Add(AddTask("x", f, Path.GetDirectoryName(f), ""));
+        hereTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        hereTimer.Stop();
+        hereTimer.Tick -= HereTick;
+        hereTimer.Tick += HereTick;
+        hereTimer.Start();
+    }
+    void HereTick(object s, EventArgs e)
+    {
+        if (job != null) return;
+        hereTimer.Stop();
+        var mine = here.ToArray();
+        here.Clear();
+        _ = RunQueue(mine); // tylko pliki z Eksploratora, nie reszta kolejki
+    }
     readonly Preferences prefs = Preferences.Load();
     readonly HashSet<string> sources = new(StringComparer.OrdinalIgnoreCase);
     CancellationTokenSource job;
     string file, folder = "", report = "";
+    string passwordFile, passwordUsed = "";
     Entry[] rows = [];
     public MainWindow()
     {
         InitializeComponent();
+        versionText.Text = Extras.Current.ToString(2);
         InitOptions();
         Page(make, null);
         Closing += (_, e) => { if (job != null) { e.Cancel = true; job.Cancel(); } };
@@ -215,6 +275,12 @@ public partial class MainWindow : Window
         if (toolGrid.SelectedItem != null) toolGrid.ScrollIntoView(toolGrid.SelectedItem);
         return false;
     }
+    void GeneratePassword(object s, RoutedEventArgs e)
+    {
+        var generated = Extras.NewPassword();
+        secret.Password = secret2.Password = generated;
+        ShowText("Nowe hasło — zapisz je, zanim utworzysz archiwum", generated);
+    }
     async void Pack(object s, RoutedEventArgs e)
     {
         var items = sources.ToArray();
@@ -225,21 +291,41 @@ public partial class MainWindow : Window
             status.Text = "Wpisz dodatnią liczbę całkowitą w MiB lub wybierz „Bez podziału”."; return;
         }
         string key = Profile;
+        bool encrypts = format.SelectedIndex < 4;
+        if (encrypts && secret.Password != secret2.Password) { status.Text = "Hasła w obu polach muszą być takie same."; return; }
+        string[] exclude;
+        try { exclude = Engine.ParseExclude(excludeBox.Text); }
+        catch (IOException ex) { status.Text = ex.Message; return; }
         if (!Available(key)) return;
-        var target = Save(items.Length == 1 ? Path.GetFileNameWithoutExtension(items[0]) : "Archiwum", new[] { "zip", "7z", "rar", "exe", "exe", "tar", "arj", "lzh", "uc2", "ace", "zip", "zip", "7z" }[format.SelectedIndex]);
+        var target = Save(items.Length == 1 ? Engine.SuggestName(items[0]) : "Archiwum", new[] { "zip", "7z", "rar", "exe", "exe", "tar", "arj", "lzh", "uc2", "ace", "zip", "zip", "7z" }[format.SelectedIndex]);
         int compression = new[] { 0, 1, 5, 9 }[level.SelectedIndex];
         Sfx custom = format.SelectedIndex == 4 ? new(sfxTitle.Text, sfxText.Text, sfxFolder.Text, ico.Text) : null;
-        if (target != null && await Work(x => { x.ProviderKey = key; x.Custom = custom; return "Utworzono i przetestowano " + x.Create(target, items, compression, size); }, custom == null && key == "" ? secret.Password : "")) secret.Clear();
+        bool sum = checksum.IsChecked == true;
+        if (target != null && await Work(x =>
+        {
+            x.ProviderKey = key;
+            x.Custom = custom;
+            x.Exclude = exclude;
+            var made = x.Create(target, items, compression, size);
+            if (sum)
+                try { Extras.WriteChecksum(x.Created); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { x.Warning?.Invoke("Archiwum gotowe, ale nie zapisano sumy SHA-256: " + ex.Message); }
+            return "Utworzono i przetestowano " + made;
+        }, encrypts ? secret.Password : "")) { secret.Clear(); secret2.Clear(); }
     }
     async void Open(object s, RoutedEventArgs e)
     {
-        var d = new OpenFileDialog { Filter = "Archiwa|*.7z;*.rar;*.zip;*.exe;*.001;*.arj;*.lzh;*.lha;*.tar;*.ace;*.uc2|Wszystkie pliki|*.*" };
+        var d = new OpenFileDialog { Filter = "Archiwa|*.7z;*.rar;*.zip;*.exe;*.001;*.arj;*.lzh;*.lha;*.tar;*.ace;*.uc2;*.gz;*.tgz;*.bz2;*.xz;*.txz;*.iso;*.cab|Wszystkie pliki|*.*" };
         if (d.ShowDialog(this) == true) await SelectFile(d.FileName);
     }
     async void Reload(object s, RoutedEventArgs e) { if (file != null) await SelectFile(file); }
     async Task SelectFile(string name)
     {
         Page(manage, null);
+        // Hasło wpisane dla innego archiwum nie może po cichu trafić do następnej operacji.
+        if (passwordFile != null && passwordFile != name && access.Password == passwordUsed) access.Clear();
+        passwordFile = name;
+        passwordUsed = access.Password;
         path.Text = file = name;
         path.ToolTip = file;
         rows = []; report = ""; folder = ""; search.Clear();
@@ -250,7 +336,8 @@ public partial class MainWindow : Window
         nativeList.Visibility = native == "" ? Visibility.Collapsed : Visibility.Visible;
         nativeList.Text = "";
         entries.Visibility = native == "" ? Visibility.Visible : Visibility.Collapsed;
-        convertBtn.IsEnabled = repairBtn.IsEnabled = search.IsEnabled = native == "";
+        convertBtn.IsEnabled = search.IsEnabled = extractSelected.IsEnabled = native == "";
+        repairBtn.IsEnabled = native == "" && !Engine.IsStream(name);
         pkExtract.Visibility = name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(prefs.Tools.GetValueOrDefault("pkunzip.exe")) ? Visibility.Visible : Visibility.Collapsed;
         if (native != "")
         {
@@ -294,9 +381,18 @@ public partial class MainWindow : Window
         }
         entries.ItemsSource = found.Values.OrderByDescending(r => r.Folder).ThenBy(r => r.Name).ToArray();
     }
-    void EnterFolder(object s, System.Windows.Input.MouseButtonEventArgs e)
+    async void OpenEntry(object s, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (entries.SelectedItem is Entry { Folder: true } dir) { folder = dir.Path + "\\"; search.Clear(); Browse(); }
+        if (entries.SelectedItem is not Entry entry) return;
+        if (entry.Folder) { folder = entry.Path + "\\"; search.Clear(); Browse(); return; }
+        if (!Extras.SafeToPreview(entry.Name)) { status.Text = "Tego typu pliku nie otwieram z podglądu. Użyj „Wypakuj zaznaczone” i oceń go sam."; return; }
+        var dest = Path.Combine(Integration.PreviewRoot, Guid.NewGuid().ToString("N"));
+        var source = file;
+        if (await Work(x => { Directory.CreateDirectory(Integration.PreviewRoot); x.Extract(source, dest, [entry.Path]); return "Otwieram podgląd: " + entry.Name; }, access.Password))
+        {
+            var extracted = Engine.IsStream(source) && !File.Exists(Path.Combine(dest, entry.Path)) ? Directory.GetFiles(dest).FirstOrDefault() : Path.Combine(dest, entry.Path);
+            Try(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(extracted) { UseShellExecute = true }), "Podgląd: " + entry.Name);
+        }
     }
     void Up(object s, RoutedEventArgs e)
     {
@@ -308,13 +404,19 @@ public partial class MainWindow : Window
     async void Test(object s, RoutedEventArgs e) => await Work(x => { x.Test(file); return "Test zakończony. Nie wykryto błędów."; }, access.Password);
     async void Unpack(object s, RoutedEventArgs e)
     {
+        string[] selected = null;
+        if (s == extractSelected)
+        {
+            selected = entries.SelectedItems.Cast<Entry>().Select(x => x.Path).ToArray();
+            if (selected.Length == 0) { status.Text = "Zaznacz elementy do wypakowania."; return; }
+        }
         var d = new OpenFolderDialog { Title = "Wybierz miejsce na nowy folder z wypakowanymi plikami" };
         if (d.ShowDialog(this) != true) return;
         var dest = Path.Combine(d.FolderName, Engine.Name(file) + " - wypakowane");
         for (int i = 2; Path.Exists(dest); i++) dest = Path.Combine(d.FolderName, Engine.Name(file) + " - wypakowane " + i);
         string key = s == pkExtract ? "pkunzip.exe" : Engine.NativeKey(file);
         if (key != "" && MessageBox.Show(this, "Wypakowanie przez " + key + " działa poza kontrolą ścieżek Pakera. Limit rozmiaru zostanie sprawdzony dopiero po wypakowaniu. Kontynuować dla zaufanego archiwum?", "Paker", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        await Work(x => { if (key == "") x.Extract(file, dest); else x.Legacy(file, "x", dest, key); return "Wypakowano do " + dest; }, access.Password);
+        await Work(x => { if (key == "") x.Extract(file, dest, selected); else x.Legacy(file, "x", dest, key); return "Wypakowano do " + dest; }, access.Password);
     }
     async void Repair(object s, RoutedEventArgs e)
     {
@@ -328,7 +430,22 @@ public partial class MainWindow : Window
     async void ConvertFile(object s, RoutedEventArgs e)
     {
         var target = Save(Engine.Name(file) + " - konwersja", null);
-        if (target != null) await Work(x => "Zapisano " + x.ConvertArchive(file, target), access.Password);
+        if (target == null) return;
+        bool encrypt = true;
+        if (access.Password != "")
+        {
+            var answer = MessageBox.Show(this, "Zaszyfrować nowe archiwum hasłem wpisanym w Menedżerze?\nTak — zaszyfruj. Nie — zapisz bez hasła.", "Paker", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (answer == MessageBoxResult.Cancel) return;
+            encrypt = answer == MessageBoxResult.Yes;
+        }
+        await Work(x => "Zapisano " + x.ConvertArchive(file, target, encrypt), access.Password);
+    }
+    async void Checksum(object s, RoutedEventArgs e)
+    {
+        var source = file;
+        string hash = "";
+        if (await Work(x => { hash = Extras.Sha256(source); return "Obliczono SHA-256"; }))
+            ShowText("Suma SHA-256", hash + " *" + Path.GetFileName(source));
     }
     void Add(object s, RoutedEventArgs e) => Change(Pick(), false);
     void Delete(object s, RoutedEventArgs e) => Change(entries.SelectedItems.Cast<Entry>().Select(x => x.Path).ToArray(), true);

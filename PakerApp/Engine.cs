@@ -10,8 +10,12 @@ partial class Engine(CancellationToken token)
 {
     static string Tool(string path) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), path);
     public static bool Multi(string file) => Regex.IsMatch(file, @"(\.\d{3,}|\.part\d+\.rar)$", RegexOptions.IgnoreCase);
-    public static bool Editable(string file) => !Multi(file) && new[] { ".rar", ".zip", ".7z" }.Contains(Path.GetExtension(file).ToLowerInvariant());
-    public static string Name(string file) => Regex.Replace(Path.GetFileName(file), @"(?i)(\.part\d+)?\.(rar|zip|7z|exe|tar|arj|lzh|lha|uc2|ace)(\.\d+)?$", "");
+    public static bool Editable(string file) => !Multi(file) && new[] { ".rar", ".zip", ".7z" }.Contains(Path.GetExtension(file).ToLowerInvariant()) &&
+        !File.Exists(Path.ChangeExtension(file, ".z01")) && !File.Exists(Path.ChangeExtension(file, ".r00"));
+    public static string Name(string file) => Regex.Replace(Path.GetFileName(file), @"(?i)(\.part\d+)?(\.tar)?\.(rar|zip|7z|exe|tar|arj|lzh|lha|uc2|ace|gz|bz2|xz|tgz|tbz2?|txz|iso|cab)(\.\d+)?$", "");
+    public static string SuggestName(string source) => Directory.Exists(source)
+        ? Path.GetFileName(Path.TrimEndingDirectorySeparator(source))
+        : Path.GetFileNameWithoutExtension(source);
     static bool IsRar(string file) => file.EndsWith(".rar", StringComparison.OrdinalIgnoreCase);
     static void Check(bool ok, string msg) { if (!ok) throw new IOException(msg); }
     static string Require((int code, string log) result)
@@ -27,6 +31,23 @@ partial class Engine(CancellationToken token)
     }
     public string[] List(string file) => Inspect(file).Select(x => x.Path).ToArray();
     public Action<string> Warning;
+    public string[] Exclude = [];
+    public string[] Created = [];
+    public static string[] ParseExclude(string patterns)
+    {
+        var result = (patterns ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Check(result.All(p => p.IndexOfAny(['\\', '/', '"']) < 0 && !p.Any(char.IsControl)), "Wykluczenie to nazwa lub wzorzec bez ścieżki, np. node_modules; *.tmp");
+        return result;
+    }
+    bool Excluded(string path) => Exclude.Any(p => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(p, Path.GetFileName(path)));
+    long SourceSize(string item)
+    {
+        if (Excluded(item)) return 0;
+        var attr = File.GetAttributes(item);
+        if (!attr.HasFlag(FileAttributes.Directory) || IsLink(item, attr)) return Scan(item);
+        token.ThrowIfCancellationRequested();
+        return Directory.EnumerateFileSystemEntries(item).Sum(SourceSize);
+    }
     sealed class Work : IDisposable
     {
         public readonly string Dir;
@@ -50,7 +71,7 @@ partial class Engine(CancellationToken token)
         var args = new List<string>();
         if (r)
         {
-            args.AddRange(["-ep1", "-rr5p", "-m" + (level switch { 0 => 0, 1 => 1, 9 => 5, _ => 3 })]);
+            args.AddRange(["-ep1", "-dh", "-rr5p", "-m" + (level switch { 0 => 0, 1 => 1, 9 => 5, _ => 3 })]);
             if (Password != "")
             {
                 Check(Password.All(c => c >= 32 && c <= 126), "Hasło RAR wymaga drukowalnych znaków ASCII. Dla polskich znaków wybierz 7z.");
@@ -60,11 +81,15 @@ partial class Engine(CancellationToken token)
         else
         {
             args.Add(zip ? "-tzip" : "-t7z");
+            args.Add("-ssw");
             args.Add("-mx=" + level);
             if (zip) Check(Password.All(c => c >= 32 && c <= 126), "Hasło ZIP wymaga drukowalnych znaków ASCII. Dla polskich znaków wybierz 7z.");
             if (Password != "") args.AddRange(["-p", zip ? "-mem=AES256" : "-mhe=on"]);
             if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) args.Add("-sfx7z.sfx");
         }
+        foreach (var p in Exclude)
+            if (r) args.AddRange(["-x" + p, "-x*\\" + p, "-x*\\" + p + "\\*"]);
+            else args.Add("-xr!" + p);
         if (volume > 0) args.Add("-v" + volume + "m");
         using var temp = new Work(file, Warning);
         string list = Path.Combine(temp.Dir, "files.txt");
@@ -82,7 +107,7 @@ partial class Engine(CancellationToken token)
             Check(!target.StartsWith(s.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase), "Zapisz archiwum poza pakowanym folderem.");
         Check(sources.Select(Path.GetFileName).Distinct(Names).Count() == sources.Length, "Źródła mają powtarzające się nazwy.");
         Check(!Path.Exists(target), "Wybierz nową nazwę archiwum.");
-        workload = sources.Sum(Scan);
+        workload = sources.Sum(SourceSize);
         Space(target, workload);
         using var work = new Work(target, Warning);
         var output = Path.Combine(work.Dir, Path.GetFileName(target));
@@ -95,10 +120,11 @@ partial class Engine(CancellationToken token)
         if (Password != "")
         {
             var payload = Inspect(files[0]).Where(e => !e.Folder && e.Size > 0).ToArray();
-            Check(payload.Length > 0 && payload.All(e => e.Locked), "Nie potwierdzono szyfrowania wszystkich plików.");
+            Check(payload.All(e => e.Locked), "Nie potwierdzono szyfrowania wszystkich plików.");
         }
         token.ThrowIfCancellationRequested();
         Publish(files, target);
+        Created = files.Select(f => Path.Combine(Path.GetDirectoryName(target), Path.GetFileName(f))).ToArray();
         return Path.Combine(Path.GetDirectoryName(target), Path.GetFileName(files[0]));
     }
     public string Change(string file, string[] items, bool remove)
@@ -158,14 +184,23 @@ partial class Engine(CancellationToken token)
         Check(workload <= Limit, "Archiwum przekracza ustawiony limit rozpakowania.");
         Space(target, workload);
     }
-    public string Extract(string file, string target)
+    public string Extract(string file, string target, string[] selected = null)
     {
         Check(!Path.Exists(target), "Folder docelowy już istnieje.");
         using var guard = File.OpenRead(file);
+        if (IsStream(file)) return ExtractStream(file, target, selected);
         var rows = Inspect(file);
+        if (selected != null) rows = Select(rows, selected);
         Budget(rows, target);
         using var work = new Work(target, Warning);
-        Require(Run(false, work.Dir, "x", "-aos", "-bso0", "-o" + work.Dir, "--", file));
+        if (selected == null) Require(Run(false, work.Dir, "x", "-aos", "-snz", "-bso0", "-o" + work.Dir, "--", file));
+        else
+        {
+            using var names = new Work(target, Warning);
+            string list = Path.Combine(names.Dir, "files.txt");
+            File.WriteAllLines(list, rows.Select(e => e.Raw), new UTF8Encoding(false));
+            Require(Run(false, work.Dir, "x", "-aos", "-snz", "-bso0", "-spd", "-scsUTF-8", "-o" + work.Dir, file, "@" + list));
+        }
         Check(Scan(work.Dir) == rows.Sum(x => x.Size), "Rozmiar danych po rozpakowaniu jest niezgodny.");
         foreach (var e in rows)
         {
@@ -176,13 +211,45 @@ partial class Engine(CancellationToken token)
         Directory.Move(work.Dir, target);
         return "";
     }
-    public string ConvertArchive(string file, string target)
+    static Entry[] Select(Entry[] rows, string[] selected)
+    {
+        var wanted = selected.ToHashSet(Names);
+        var found = new HashSet<string>(Names);
+        var chosen = rows.Where(row =>
+        {
+            bool match = false;
+            for (string p = row.Path; !string.IsNullOrEmpty(p); p = Path.GetDirectoryName(p))
+                if (wanted.Contains(p)) { found.Add(p); match = true; }
+            return match;
+        }).ToArray();
+        Check(chosen.Length > 0 && found.SetEquals(wanted), "Lista jest nieaktualna. Otwórz ponownie.");
+        return chosen;
+    }
+    string ExtractStream(string file, string target, string[] selected)
+    {
+        using var work = new Work(target, Warning);
+        var stage = Directory.CreateDirectory(Path.Combine(work.Dir, "stream")).FullName;
+        string inner = Unstream(file, stage);
+        if (IsTar(inner)) return Extract(inner, target, selected);
+        token.ThrowIfCancellationRequested();
+        Directory.Move(stage, target);
+        return "";
+    }
+    public string ConvertArchive(string file, string target, bool encrypt = true)
     {
         using var work = new Work(target, Warning);
         var dir = Path.Combine(work.Dir, "data");
         Check(Password != "" || !Inspect(file).Any(e => e.Locked), "Podaj hasło do zaszyfrowanego archiwum.");
         Extract(file, dir);
-        return Create(target, Directory.GetFileSystemEntries(dir), 5, 0);
+        string password = Password;
+        if (!encrypt) Password = "";
+        try
+        {
+            var made = Create(target, Directory.GetFileSystemEntries(dir), 5, 0);
+            foreach (var part in Created) CopyZone(file, part);
+            return made;
+        }
+        finally { Password = password; }
     }
     public string Report = "";
     public string Repair(string file, string target)
@@ -200,19 +267,30 @@ partial class Engine(CancellationToken token)
             Test(fixedFile);
             Report = "Po naprawie RAR sprawdzono poniższe wpisy. Porównaj je z oryginalnym spisem.\n" + string.Join("\n", List(fixedFile));
             File.Move(fixedFile, target);
+            CopyZone(file, target);
             return "Naprawiono i przetestowano kopię RAR.";
         }
+        Check(!IsStream(file), "Formaty gz, bz2 i xz nie mają spisu pozwalającego odzyskać pojedyncze pliki.");
         using var guard = File.OpenRead(file);
         var rows = Inspect(file);
+        bool healthy = false;
+        try { Test(file); healthy = true; }
+        catch (IOException) { }
         Budget(rows, target);
         var data = Directory.CreateDirectory(Path.Combine(work.Dir, "data")).FullName;
         var report = new StringBuilder();
         int bad = 0, good = 0;
-        foreach (var row in rows.Where(e => !e.Folder))
+        if (healthy)
+        {
+            Require(Run(false, data, "x", "-aos", "-bso0", "-o" + data, "--", file));
+            foreach (var row in rows.Where(e => !e.Folder)) { report.AppendLine("OK   " + row.Path); good++; }
+            Check(Scan(data) == rows.Sum(e => e.Size), "Rozmiar danych po rozpakowaniu jest niezgodny.");
+        }
+        else foreach (var row in rows.Where(e => !e.Folder))
         {
             token.ThrowIfCancellationRequested();
             using var stage = new Work(data, Warning);
-            var result = Run(false, stage.Dir, "x", "-spd", "-bso0", "-o" + stage.Dir, "--", file, row.Path);
+            var result = Run(false, stage.Dir, "x", "-spd", "-bso0", "-o" + stage.Dir, "--", file, row.Raw);
             string src = Path.Combine(stage.Dir, row.Path), dest = Path.Combine(data, row.Path);
             if (result.code == 0 && File.Exists(src) && new FileInfo(src).Length == row.Size && Scan(stage.Dir) == row.Size)
             {
@@ -230,6 +308,7 @@ partial class Engine(CancellationToken token)
         Report = report.ToString();
         Check(good > 0, "Nie odzyskano żadnego pliku. Sprawdź hasło i raport.");
         Create(target, Directory.GetFileSystemEntries(data), 3, 0);
+        foreach (var part in Created) CopyZone(file, part);
         return (bad > 0 ? "Odzysk częściowy" : "Odzysk zakończony") + $" • poprawne {good} • pominięte {bad}";
     }
 }

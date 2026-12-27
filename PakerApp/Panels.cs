@@ -29,15 +29,9 @@ public partial class MainWindow
         dark.IsChecked = prefs.Dark;
         sevenPath.Text = prefs.Seven;
         rarPath.Text = prefs.Rar;
-        source.Text = prefs.Source;
-        destination.Text = prefs.Destination;
         weekDay.ItemsSource = new[] { "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela" };
-        monthDay.ItemsSource = Enumerable.Range(1, 31).Select(n => n.ToString()).Append("Ostatni dzień");
-        weekDay.SelectedIndex = ((int)prefs.Weekday + 6) % 7;
-        monthDay.SelectedIndex = prefs.MonthDay == 0 ? 31 : prefs.MonthDay - 1;
-        onceDate.SelectedDate = prefs.OnceDate ?? DateTime.Today.AddDays(1);
-        at.Text = prefs.At;
-        frequency.SelectedIndex = (int)prefs.Frequency;
+        monthDay.ItemsSource = Enumerable.Range(1, 31).Select(n => n.ToString()).Append("Ostatni dzień").ToArray();
+        FillJobList("");
         maxSize.Text = prefs.Limit.ToString();
         Versions(); Theme(null, null);
     }
@@ -97,14 +91,104 @@ public partial class MainWindow
         }
         catch (IOException ex) { nextRun.Text = ex.Message; }
     }
-    Preferences CurrentSchedule() => new()
+    BackupJob editing;
+    bool filling;
+    void FillJobList(string select)
     {
+        filling = true;
+        jobList.Items.Clear();
+        foreach (var item in prefs.Jobs.Prepend(prefs))
+            jobList.Items.Add(new ComboBoxItem { Content = item.Id == "" ? "Główna kopia" : item.Label, Tag = item.Id });
+        jobList.SelectedIndex = Math.Max(0, jobList.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (string)i.Tag == select));
+        filling = false;
+        ShowJob(prefs.FindJob(select) ?? prefs);
+    }
+    void JobSelected(object s, SelectionChangedEventArgs e)
+    {
+        if (!filling && jobList.SelectedItem is ComboBoxItem { Tag: string id }) ShowJob(prefs.FindJob(id) ?? prefs);
+    }
+    internal void ShowJob(BackupJob shown)
+    {
+        editing = shown;
+        source.Text = shown.Source;
+        destination.Text = shown.Destination;
+        weekDay.SelectedIndex = ((int)shown.Weekday + 6) % 7;
+        monthDay.SelectedIndex = shown.MonthDay == 0 ? 31 : shown.MonthDay - 1;
+        onceDate.SelectedDate = shown.OnceDate ?? DateTime.Today.AddDays(1);
+        at.Text = shown.At;
+        frequency.SelectedIndex = (int)shown.Frequency;
+        jobName.Text = shown.Label;
+        jobName.IsEnabled = removeJob.IsEnabled = shown.Id != "";
+        jobExclude.Text = shown.Exclude;
+        jobKeep.Text = shown.Keep.ToString();
+        jobEncrypt.IsChecked = shown.ProtectedPassword != "";
+        jobPass.Clear(); jobPass2.Clear();
+        jobPassHint.Text = shown.ProtectedPassword != "" ? "Puste pola = bez zmiany hasła" : "";
+        ShowStatus();
+        UpdateSchedule(null, null);
+    }
+    void ShowStatus()
+    {
+        var last = BackupStatus.Read(editing.Id);
+        jobStatus.Text = last == null ? "Brak wykonanych kopii." :
+            (last.Ok ? $"Ostatnia kopia udana: {last.LastRun:dd.MM.yyyy HH:mm}" :
+            $"Ostatnia próba {last.LastRun:dd.MM.yyyy HH:mm} nieudana: {last.Message.Split('\n')[0]}" +
+            (last.LastSuccess == null ? "" : $" • ostatnia udana: {last.LastSuccess:dd.MM.yyyy HH:mm}"));
+    }
+    internal BackupJob CurrentSchedule() => new()
+    {
+        Id = editing?.Id ?? "",
+        Label = editing is { Id: not "" } ? jobName.Text.Trim() : "",
         At = at.Text.Trim(),
         Frequency = (BackupMode)frequency.SelectedIndex,
         Weekday = (DayOfWeek)((weekDay.SelectedIndex + 1) % 7),
         MonthDay = (monthDay.SelectedIndex + 1) % 32,
         OnceDate = onceDate.SelectedDate
     };
+    // Kompletne zadanie z pól formularza, po sprawdzeniu poprawności.
+    BackupJob ReadJob()
+    {
+        ValidateFolders();
+        var next = CurrentSchedule();
+        next.Source = source.Text;
+        next.Destination = destination.Text;
+        next.Exclude = jobExclude.Text.Trim();
+        Engine.ParseExclude(next.Exclude);
+        if (!int.TryParse(jobKeep.Text, out int keep) || keep < 0) throw new IOException("Liczba zachowywanych kopii to 0 lub więcej.");
+        next.Keep = keep;
+        if (next.Id != "" && next.Label == "") throw new IOException("Podaj nazwę zadania.");
+        if (jobEncrypt.IsChecked == true)
+        {
+            if (jobPass.Password != jobPass2.Password) throw new IOException("Hasła w obu polach muszą być takie same.");
+            if (jobPass.Password != "") next.SetPassword(jobPass.Password);
+            else if (editing.ProtectedPassword != "") next.ProtectedPassword = editing.ProtectedPassword;
+            else throw new IOException("Wpisz hasło kopii albo wyłącz szyfrowanie.");
+        }
+        // Dwa zadania z tą samą nazwą plików w jednym folderze usuwałyby sobie kopie.
+        if (prefs.Jobs.Prepend(prefs).Any(o => o.Id != next.Id && o.Source != "" && (o.Keep > 0 || next.Keep > 0) &&
+            string.Equals(Preferences.BackupName(o.Source), Preferences.BackupName(next.Source), StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(Path.TrimEndingDirectorySeparator(o.Destination), Path.TrimEndingDirectorySeparator(next.Destination), StringComparison.OrdinalIgnoreCase)))
+            throw new IOException("Inne zadanie zapisuje kopie o tej samej nazwie w tym folderze. Wybierz inne miejsce kopii.");
+        return next;
+    }
+    void AddJob(object s, RoutedEventArgs e) => Try(() =>
+    {
+        var added = new BackupJob { Id = Guid.NewGuid().ToString("N")[..8], Label = "Zadanie " + (prefs.Jobs.Count + 2) };
+        prefs.Jobs.Add(added);
+        prefs.Save();
+        FillJobList(added.Id);
+    }, "Uzupełnij nowe zadanie i kliknij Włącz / zmień termin.");
+    void RemoveJob(object s, RoutedEventArgs e)
+    {
+        if (editing.Id == "" || MessageBox.Show(this, "Usunąć zadanie „" + editing.Label + "” i jego harmonogram? Utworzone kopie pozostaną.", "Paker", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        Try(() =>
+        {
+            editing.Schedule(false);
+            prefs.Jobs.Remove(editing);
+            prefs.Save();
+            FillJobList("");
+        }, "Usunięto zadanie.");
+    }
     void ValidateFolders()
     {
         if (!Directory.Exists(source.Text) || !Directory.Exists(destination.Text) ||
@@ -115,10 +199,23 @@ public partial class MainWindow
     {
         try
         {
-            ValidateFolders();
-            var src = source.Text;
-            var target = Path.Combine(destination.Text, Path.GetFileName(src) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".7z");
-            await Work(x => "Zapisano kopię " + x.Create(target, [src], 5, 0));
+            var now = ReadJob();
+            var previous = BackupStatus.Read(now.Id);
+            await Work(x =>
+            {
+                try
+                {
+                    var made = prefs.Backup(default, now, x);
+                    new BackupStatus(DateTime.Now, DateTime.Now, true, made).Write(now.Id);
+                    return "Zapisano kopię " + made;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    new BackupStatus(DateTime.Now, previous?.LastSuccess, false, ex.Message).Write(now.Id);
+                    throw;
+                }
+            });
+            ShowStatus();
         }
         catch (Exception ex) { Error(ex); }
     }
@@ -127,24 +224,40 @@ public partial class MainWindow
         bool enable = ((Button)sender).Tag == null;
         Try(() =>
         {
-            if (!enable) { prefs.Schedule(false); return; }
-            ValidateFolders();
-            var next = CurrentSchedule();
+            if (!enable) { editing.Schedule(false); return; }
+            var next = ReadJob();
             next.Next(DateTime.Now);
-            next.Source = source.Text;
-            next.Destination = destination.Text;
-            next.Tools = new(prefs.Tools);
-            next.Seven = prefs.Seven;
-            next.Rar = prefs.Rar;
-            next.Limit = prefs.Limit;
-            next.Dark = prefs.Dark;
-            next.Save();
-            try { next.Schedule(true); }
-            catch { prefs.Save(); throw; }
-            prefs.Source = next.Source; prefs.Destination = next.Destination; prefs.At = next.At;
-            prefs.Frequency = next.Frequency; prefs.Weekday = next.Weekday;
-            prefs.MonthDay = next.MonthDay; prefs.OnceDate = next.OnceDate;
+            var before = new BackupJob();
+            before.Apply(editing);
+            editing.Apply(next);
+            try
+            {
+                prefs.Save();
+                editing.Schedule(true);
+            }
+            catch
+            {
+                editing.Apply(before);
+                prefs.Save();
+                throw;
+            }
+            var saved = editing.Id;
+            FillJobList(saved);
         }, enable ? "Zapisano harmonogram • " + frequency.Text + " • " + at.Text : "Wyłączono harmonogram.");
+    }
+    async void CheckUpdates(object s, RoutedEventArgs e)
+    {
+        updates.IsEnabled = false;
+        status.Text = "Sprawdzam najnowsze wydanie…";
+        try
+        {
+            var tag = await Extras.LatestTag();
+            if (!Extras.Newer(Extras.Current, tag)) status.Text = $"Masz aktualną wersję ({Extras.Current}).";
+            else if (MessageBox.Show(this, "Dostępna jest wersja " + tag + ". Otworzyć stronę pobierania?", "Paker", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                Try(() => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Extras.Releases) { UseShellExecute = true }), "Otwarto stronę wydań.");
+        }
+        catch (Exception ex) { status.Text = "Nie udało się sprawdzić aktualizacji: " + ex.Message; }
+        finally { updates.IsEnabled = true; }
     }
     void Shell(object sender, RoutedEventArgs e)
     {
@@ -196,25 +309,29 @@ public partial class MainWindow
                 ext = "." + formatPicker.SelectedItem;
             }
         }
-        foreach (string f in files)
+        foreach (string f in files) AddTask(kind, f, dir, ext);
+    }
+    Item AddTask(string kind, string f, string dir, string ext)
+    {
+        string dest = "";
+        if (kind != null)
         {
-            string dest = "";
-            if (kind != null)
-            {
-                string prefix = Path.Combine(dir, Engine.Name(f) + (kind == "x" ? " - wypakowane" : " - konwersja"));
-                dest = prefix + ext;
-                for (int i = 2; Path.Exists(dest) || jobs.Any(j => string.Equals(j.Target, dest, StringComparison.OrdinalIgnoreCase)); i++) dest = prefix + " " + i + ext;
-            }
-            jobs.Add(new(kind switch { "x" => "Wypakuj", "c" => "Konwersja", _ => "Test" }, f, dest));
+            string prefix = Path.Combine(dir, Engine.Name(f) + (kind == "x" ? " - wypakowane" : " - konwersja"));
+            dest = prefix + ext;
+            for (int i = 2; Path.Exists(dest) || jobs.Any(j => string.Equals(j.Target, dest, StringComparison.OrdinalIgnoreCase)); i++) dest = prefix + " " + i + ext;
         }
+        var item = new Item(kind switch { "x" => "Wypakuj", "c" => "Konwersja", _ => "Test" }, f, dest);
+        jobs.Add(item);
+        return item;
     }
     void DropTasks(object s, RoutedEventArgs e)
     {
         foreach (var j in tasks.SelectedItems.Cast<Item>().ToArray()) jobs.Remove(j);
     }
-    async void StartBatch(object s, RoutedEventArgs e)
+    async void StartBatch(object s, RoutedEventArgs e) => await RunQueue(jobs.ToArray());
+    async System.Threading.Tasks.Task RunQueue(Item[] chosen)
     {
-        var pending = jobs.Where(j => j.Result != "Gotowe").ToArray();
+        var pending = chosen.Where(j => j.Result != "Gotowe").ToArray();
         if (pending.Length == 0) { status.Text = "Dodaj nowe zadania."; return; }
         int errors = 0;
         await Work(x =>

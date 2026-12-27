@@ -5,7 +5,7 @@ using System.Windows.Forms;
 using System.Diagnostics;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
 class Setup
 {
     static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Paker");
@@ -44,9 +44,9 @@ class Setup
                 File.WriteAllText(Path.Combine(tmp,"verified.txt"),"OK");
                 return 0;
             }
-            if(MessageBox.Show("Zainstalować Paker 2.3 w folderze użytkownika?\n\n"+Home+
+            if(MessageBox.Show("Zainstalować Paker 2.4 w folderze użytkownika?\n\n"+Home+
                 "\n\nProgram wymaga .NET Desktop Runtime 10 x64 oraz 7-Zip. Do formatu RAR i kreatora EXE potrzebny jest WinRAR. Instalator doda skrót w menu Start i dwa na pulpicie (Paker oraz Menedżer archiwów). Poprzednia wersja w tym folderze zostanie zachowana jako kopia.",
-                "Paker 2.3",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
+                "Paker 2.4",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
             Directory.CreateDirectory(Home);
             string suffix="."+Guid.NewGuid().ToString("N");
             foreach(string name in new[]{"Paker.exe","Instrukcja.txt"}){
@@ -58,6 +58,16 @@ class Setup
             Link(Shortcut,App,"");
             DesktopLinks(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),App);
             Associations.Register(App);
+            using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Paker")){
+                key.SetValue("DisplayName","Paker");
+                key.SetValue("DisplayVersion","2.4.0");
+                key.SetValue("Publisher","zetmar-collab");
+                key.SetValue("DisplayIcon",App);
+                key.SetValue("InstallLocation",Home);
+                key.SetValue("UninstallString","\""+App+"\" --uninstall");
+                key.SetValue("NoModify",1);
+                key.SetValue("NoRepair",1);
+            }
             if(MessageBox.Show("Zainstalowano Paker. Uruchomić program?","Paker",MessageBoxButtons.YesNo)==DialogResult.Yes)Process.Start(App);
             return 0;
         }catch(Exception ex){

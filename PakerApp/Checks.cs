@@ -15,6 +15,7 @@ class Checks
         int errors = 0;
         try
         {
+            Preferences.HomeOverride = Path.Combine(root, "home");
             var window = new MainWindow();
             var panel = (FrameworkElement)window.Content;
             panel.Measure(new Size(920, 640));
@@ -39,6 +40,14 @@ class Checks
                 using var output = File.Create(Path.Combine(AppContext.BaseDirectory, pageName + ".png"));
                 png.Save(output);
             }
+            // Formularz harmonogramu musi mieć pełne listy i oddawać to, co pokazuje.
+            var shownJob = new BackupJob { Frequency = BackupMode.Weekly, Weekday = DayOfWeek.Friday, MonthDay = 0, At = "07:15" };
+            window.ShowJob(shownJob);
+            var read = window.CurrentSchedule();
+            if (window.weekDay.Items.Count == 7 && window.monthDay.Items.Count == 32 && read.Weekday == DayOfWeek.Friday && read.MonthDay == 0 && read.At == "07:15")
+                log.AppendLine("Formularz harmonogramu OK");
+            else { log.AppendLine("BŁĄD Formularz harmonogramu"); errors++; }
+            window.ShowJob(new Preferences());
             window.format.SelectedIndex = 4;
             Show("creator");
             window.manage.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
@@ -107,6 +116,7 @@ class Checks
                 catch (Exception e) { log.AppendLine(format + " " + e); errors++; }
             }
             errors += Regression.Run(root, extra, folder, log);
+            errors += FeatureTests.Run(root, log);
         }
         finally
         {

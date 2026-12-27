@@ -68,7 +68,7 @@ static class Regression
                 Assert((string)zip.GetValue("") == "Other.Zip");
                 using var apps = scope.OpenSubKey(Associations.Registered);
                 using var formats = scope.OpenSubKey((string)apps.GetValue("Paker") + @"\FileAssociations");
-                Assert(formats.ValueCount == 8 && formats.GetValue(".exe") == null);
+                Assert(formats.ValueCount == 12 && formats.GetValue(".exe") == null);
                 foreach (string ext in Associations.Extensions)
                 {
                     string id = (string)formats.GetValue(ext);
@@ -188,6 +188,7 @@ static class Regression
             Block(() => e.Create(P("absent.arj"), [extra], 5, 0));
             Assert(!File.Exists(P("absent.arj")));
         });
+        errors += BugTests.Run(root, log);
         return errors;
     }
 }

@@ -6,13 +6,31 @@
 <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#23BBA8"/><Setter TargetName="box" Property="Opacity" Value=".83"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="box" Property="Opacity" Value=".48"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 </Style>
 <Style x:Key="primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#00796F"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#00796F"/></Style>
-<Style TargetType="ComboBox"><Setter Property="Padding" Value="10,7"/><Setter Property="Margin" Value="0,6,16,0"/></Style>
+<Style TargetType="ComboBox">
+<Setter Property="Padding" Value="10,7,28,7"/><Setter Property="Margin" Value="0,6,16,0"/><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="MaxDropDownHeight" Value="300"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox"><Grid>
+<Border x:Name="frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4"/>
+<ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+<ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"><Path Data="M0,0 L4,4 8,0" Stroke="{DynamicResource Ink}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/></Border></ControlTemplate></ToggleButton.Template></ToggleButton>
+<ContentPresenter x:Name="chosen" IsHitTestVisible="False" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+<TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" BorderThickness="0" Background="Transparent" Margin="1,1,26,1" IsReadOnly="{TemplateBinding IsReadOnly}"/>
+<Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+<Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}"><ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer></Border></Popup>
+</Grid><ControlTemplate.Triggers>
+<Trigger Property="IsEditable" Value="True"><Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/><Setter TargetName="chosen" Property="Visibility" Value="Collapsed"/></Trigger>
+<Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="frame" Property="BorderBrush" Value="#23BBA8"/></Trigger>
+<Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".48"/></Trigger>
+</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="row" Background="Transparent" Padding="10,6"><ContentPresenter/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="row" Property="Background" Value="#00796F"/><Setter Property="Foreground" Value="White"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="DatePicker"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/></Style>
+<Style TargetType="DatePickerTextBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePickerTextBox"><Border Background="{DynamicResource Card}" Padding="4,0"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter></Style>
 <Style TargetType="ListBox"><Setter Property="BorderThickness" Value="0"/><Setter Property="SelectionMode" Value="Extended"/><Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/><Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="10,7"/></Style></Setter.Value></Setter></Style>
 <Style x:Key="title" TargetType="TextBlock"><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,16"/></Style>
 
 <SolidColorBrush x:Key="Canvas" Color="#EFF3F8"/><SolidColorBrush x:Key="Card" Color="#FFFFFF"/><SolidColorBrush x:Key="Ink" Color="#18334B"/><SolidColorBrush x:Key="Line" Color="#C6D4E1"/><SolidColorBrush x:Key="Muted" Color="#46617C"/>
-<Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="9,7"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
-<Style TargetType="PasswordBox"><Setter Property="Padding" Value="10,7"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+<Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="Padding" Value="9,7"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+<Style TargetType="PasswordBox"><Setter Property="Padding" Value="10,7"/><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="CaretBrush" Value="{DynamicResource Ink}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
 <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
 <Style x:Key="navBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#213E59"/><Setter Property="BorderBrush" Value="#213E59"/></Style>
 <Style TargetType="DataGrid"><Setter Property="IsReadOnly" Value="True"/><Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/><Setter Property="Background" Value="{DynamicResource Card}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="RowBackground" Value="{DynamicResource Card}"/><Setter Property="AlternatingRowBackground" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="GridLinesVisibility" Value="None"/><Setter Property="RowHeight" Value="33"/><Setter Property="ColumnHeaderHeight" Value="34"/><Setter Property="CanUserAddRows" Value="False"/></Style>
@@ -30,7 +48,7 @@
 <Button Style="{StaticResource navBtn}" Name="catalog" Click="Page" Content="Pakery"/><Button Style="{StaticResource navBtn}" Name="options" Click="Page" Content="Ustawienia"/>
 </StackPanel>
 <StackPanel Orientation="Horizontal"><Path Fill="#49E1C1" Data="M0,7 L16,0 32,7 16,15 Z M0,10 L14,17 14,34 0,26 Z M18,17 L32,10 32,26 18,34 Z" VerticalAlignment="Center"/>
-<TextBlock Text="Paker" FontWeight="Bold" FontSize="26" Foreground="White" Margin="12,0"/><TextBlock Text="2.3" Foreground="#69E5CB" VerticalAlignment="Center"/></StackPanel>
+<TextBlock Text="Paker" FontWeight="Bold" FontSize="26" Foreground="White" Margin="12,0"/><TextBlock Name="versionText" Foreground="#69E5CB" VerticalAlignment="Center"/></StackPanel>
 </DockPanel></Border>
 <DockPanel DockPanel.Dock="Bottom" Margin="28,0,28,18">
 <Button x:Name="cancel" DockPanel.Dock="Right" Click="Cancel" Visibility="Collapsed" Content="Anuluj"/>
@@ -53,9 +71,11 @@
 <StackPanel DockPanel.Dock="Bottom" Name="customPanel" Visibility="Collapsed">
 <TextBlock Text="Kreator WinRAR   •   Tytuł, opis, podfolder i opcjonalna ikona" Margin="0,0,0,6"/>
 <StackPanel Orientation="Horizontal"><TextBox Width="170" Name="sfxTitle" Text="Moje archiwum"/><TextBox Name="sfxText" Width="245" Text="Wybierz miejsce wypakowania."/><TextBox Name="sfxFolder" Width="140" Text="Dokumenty"/><Button Margin="8,0" Click="IconPick" Content="Ikona ICO"/><Button Click="IconClear" Content="Domyślna"/></StackPanel><TextBlock Name="ico" TextTrimming="CharacterEllipsis"/></StackPanel>
-<TextBlock DockPanel.Dock="Bottom" Name="profileHint" Visibility="Collapsed" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Name="encryptPanel">
-<TextBlock Text="Hasło AES-256" VerticalAlignment="Center"/><PasswordBox Name="secret" Width="180" Margin="12,0" MaxLength="100"/><TextBlock Name="cipherHint" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Text="Opcjonalne  •  ZIP ujawnia nazwy plików. Użyj znaków ASCII."/>
-</StackPanel>
+<TextBlock DockPanel.Dock="Bottom" Name="profileHint" Visibility="Collapsed" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+<StackPanel DockPanel.Dock="Bottom" Name="encryptPanel" Margin="0,6,0,8">
+<StackPanel Orientation="Horizontal"><TextBlock Text="Hasło AES-256" VerticalAlignment="Center"/><PasswordBox Name="secret" Width="170" Margin="12,0" MaxLength="100"/><TextBlock Text="Powtórz" VerticalAlignment="Center"/><PasswordBox Name="secret2" Width="170" Margin="12,0" MaxLength="100"/><Button Content="Generuj hasło" Click="GeneratePassword"/></StackPanel>
+<TextBlock Name="cipherHint" Foreground="{DynamicResource Muted}" Margin="0,5,0,0" Text="Opcjonalne  •  ZIP ujawnia nazwy plików. Użyj znaków ASCII."/></StackPanel>
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Bottom" Margin="0,0,0,8"><TextBlock Text="Pomiń" VerticalAlignment="Center"/><TextBox Name="excludeBox" Width="300" Margin="12,0,18,0" ToolTip="Nazwy lub wzorce rozdzielone średnikiem, np. node_modules; *.tmp"/><CheckBox Name="checksum" Content="Zapisz sumę SHA-256"/></StackPanel>
 <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,16,0,16">
 <Grid><ListBox Name="inputs" Background="{DynamicResource Card}" Foreground="{DynamicResource Ink}"/><StackPanel x:Name="hint" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center">
 <TextBlock Text="⇩" HorizontalAlignment="Center" Foreground="#009B86" FontSize="36"/><TextBlock Text="Przeciągnij tutaj pliki lub foldery" Foreground="{DynamicResource Muted}" FontSize="16" Margin="0,6,0,16"/></StackPanel></Grid>
@@ -64,10 +84,10 @@
 <DockPanel Name="existing" Visibility="Collapsed">
 <DockPanel DockPanel.Dock="Top"><Button Click="Open" Content="Otwórz archiwum" Style="{StaticResource primary}"/><TextBlock Text="Hasło" VerticalAlignment="Center" Margin="8,0"/><PasswordBox Width="155" Name="access" MaxLength="100" ToolTip="Przy konwersji hasło zabezpieczy także nowy plik."/><Button Click="Reload" Content="Odśwież" Margin="8,0"/><TextBlock Name="path" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0" Text="Przeciągnij archiwum do okna"/></DockPanel>
 <DockPanel DockPanel.Dock="Top" Margin="0,15"><Button Click="Up" Content="↑  Wyżej"/><TextBox DockPanel.Dock="Right" Name="search" Width="225" TextChanged="Search" ToolTip="Szukaj w całym archiwum"/><TextBlock DockPanel.Dock="Right" Text="Szukaj" VerticalAlignment="Center" Margin="9,0"/><TextBlock Name="crumb" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
-<StackPanel DockPanel.Dock="Bottom" Margin="0,15,0,0" Orientation="Horizontal" Name="actions" IsEnabled="False">
-<Button Click="Unpack" Content="Wypakuj" Style="{StaticResource primary}"/><Button Click="Test" Content="Testuj"/><Button Name="repairBtn" Click="Repair" Content="Odzyskaj"/><Button Click="ReportView" Content="Raport"/><Button Name="add" Click="Add" Content="Dodaj / zastąp"/><Button Name="delete" Click="Delete" Content="Usuń"/><Button Name="convertBtn" Click="ConvertFile" Content="Konwertuj"/><Button Name="pkExtract" Visibility="Collapsed" Click="Unpack" Content="PKUNZIP"/>
-</StackPanel>
-<TextBox Name="nativeList" Visibility="Collapsed" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas"/><DataGrid Name="entries" MouseDoubleClick="EnterFolder"><DataGrid.Columns>
+<WrapPanel DockPanel.Dock="Bottom" Margin="0,15,0,0" Name="actions" IsEnabled="False">
+<Button Click="Unpack" Content="Wypakuj" Style="{StaticResource primary}"/><Button Name="extractSelected" Click="Unpack" Content="Wypakuj zaznaczone"/><Button Click="Test" Content="Testuj"/><Button Name="repairBtn" Click="Repair" Content="Odzyskaj"/><Button Click="ReportView" Content="Raport"/><Button Name="add" Click="Add" Content="Dodaj / zastąp"/><Button Name="delete" Click="Delete" Content="Usuń"/><Button Name="convertBtn" Click="ConvertFile" Content="Konwertuj"/><Button Click="Checksum" Content="SHA-256"/><Button Name="pkExtract" Visibility="Collapsed" Click="Unpack" Content="PKUNZIP"/>
+</WrapPanel>
+<TextBox Name="nativeList" Visibility="Collapsed" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas"/><DataGrid Name="entries" MouseDoubleClick="OpenEntry" ToolTip="Dwuklik: otwórz folder lub podejrzyj plik"><DataGrid.Columns>
 <DataGridTextColumn MinWidth="215" Header="Nazwa" Binding="{Binding Name}" Width="2*"/><DataGridTextColumn Header="Typ" Binding="{Binding Kind}" Width="105"/><DataGridTextColumn Header="Bajty" Binding="{Binding Size,StringFormat=N0}" Width="125"/><DataGridTextColumn Header="Modyfikacja" Binding="{Binding Modified}" Width="165"/><DataGridTextColumn MinWidth="175" Header="Ścieżka" Binding="{Binding Path}" Width="*"/>
 </DataGrid.Columns></DataGrid>
 </DockPanel>
@@ -105,6 +125,7 @@
 <DockPanel Margin="0,6"><Button Content="Rar.exe" Width="110" Tag="rar" Click="PickTool"/><TextBlock Name="vr" DockPanel.Dock="Right" Width="150" VerticalAlignment="Center" Margin="10,0"/><TextBox Name="rarPath" IsReadOnly="True"/></DockPanel>
 <StackPanel Orientation="Horizontal"><TextBlock Text="Limit wypakowania (GiB)" VerticalAlignment="Center"/><TextBox Name="maxSize" Width="95" Margin="12,0"/><Button Click="SaveOptions" Content="Zapisz ustawienia" Style="{StaticResource primary}"/><Button Click="History" Content="Historia"/></StackPanel>
 <TextBlock Style="{StaticResource section}" Text="Automatyczna kopia 7z   •   gdy użytkownik jest zalogowany"/>
+<StackPanel Orientation="Horizontal" Margin="0,0,0,8"><ComboBox Name="jobList" Width="260" Margin="0,0,12,0" SelectionChanged="JobSelected"/><Button Content="Nowe zadanie" Click="AddJob"/><Button Name="removeJob" Content="Usuń zadanie" Click="RemoveJob"/><TextBlock Text="Nazwa" VerticalAlignment="Center" Margin="8,0"/><TextBox Name="jobName" Width="200" MaxLength="40"/></StackPanel>
 <DockPanel><Button Content="Folder źródłowy" Width="165" Click="PickDir"/><TextBox Name="source" IsReadOnly="True"/></DockPanel>
 <DockPanel Margin="0,6"><Button Content="Miejsce kopii" Width="165" Click="PickDir" Tag="dest"/><TextBox Name="destination" IsReadOnly="True"/></DockPanel>
 <StackPanel Orientation="Horizontal" Margin="0,6,0,6">
@@ -116,10 +137,15 @@
 <StackPanel Width="196" Name="dateBox"><TextBlock Text="Data jednorazowej kopii"/><DatePicker Name="onceDate" Language="pl-PL" Margin="0,6,16,0" Height="36" SelectedDateChanged="UpdateSchedule" DateValidationError="DateError"/></StackPanel>
 <StackPanel><TextBlock Text="Godzina (HH:mm)"/><TextBox Name="at" Margin="0,6,0,0" MaxLength="5" TextChanged="UpdateSchedule"/></StackPanel>
 </StackPanel>
+<StackPanel Orientation="Horizontal" Margin="0,4,0,6"><TextBlock Text="Pomiń" VerticalAlignment="Center"/><TextBox Name="jobExclude" Width="330" Margin="12,0,18,0" ToolTip="np. node_modules; *.tmp"/><TextBlock Text="Zachowaj ostatnich kopii (0 = wszystkie)" VerticalAlignment="Center"/><TextBox Name="jobKeep" Width="60" Margin="12,0"/></StackPanel>
+<StackPanel Orientation="Horizontal" Margin="0,0,0,8"><CheckBox Name="jobEncrypt" Content="Szyfruj kopie" Margin="0,0,14,0"/><PasswordBox Name="jobPass" Width="170" MaxLength="100"/><TextBlock Text="Powtórz" VerticalAlignment="Center" Margin="10,0"/><PasswordBox Name="jobPass2" Width="170" MaxLength="100"/><TextBlock Name="jobPassHint" VerticalAlignment="Center" Margin="10,0" Foreground="{DynamicResource Muted}"/></StackPanel>
+<TextBlock Name="jobStatus" Margin="0,2,0,4" TextWrapping="Wrap" FontWeight="SemiBold"/>
 <TextBlock Name="nextRun" Margin="0,2,0,12" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
 <WrapPanel><Button Click="Backup" Content="Wykonaj teraz"/><Button Click="Schedule" Content="Włącz / zmień termin"/><Button Click="Schedule" Tag="off" Content="Wyłącz harmonogram"/></WrapPanel>
 <TextBlock Style="{StaticResource section}" Text="Menu kontekstowe Eksploratora Windows"/>
 <StackPanel Orientation="Horizontal"><Button Click="Shell" Content="Dodaj polecenia"/><Button Click="Shell" Tag="off" Content="Usuń polecenia"/><TextBlock Text="Windows 11   •   Pokaż więcej opcji" VerticalAlignment="Center"/></StackPanel>
+<TextBlock Style="{StaticResource section}" Text="Aktualizacje"/>
+<StackPanel Orientation="Horizontal"><Button Name="updates" Click="CheckUpdates" Content="Sprawdź aktualizacje"/><TextBlock Text="Łączy się z GitHubem tylko po kliknięciu." VerticalAlignment="Center"/></StackPanel>
 </StackPanel></ScrollViewer>
 </Grid></Border></DockPanel></Window>
 
